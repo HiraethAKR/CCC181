@@ -1,17 +1,17 @@
-# Proposed Application: [Application Name]
+# Proposed Application: [Expect The Unexpected]
 
 | | |
 |---|---|
-| **Student name** | [Last name, First name] |
-| **Section** | [Section] |
-| **GitHub username** | [username] |
-| **Date submitted** | [YYYY-MM-DD] |
+| **Student name** | [Senica, Brent Jehu] |
+| **Section** | [CS3B] |
+| **GitHub username** | [HiraethAKR] |
+| **Date submitted** | [2026-10-26] |
 
 ---
 
 ## 1. Problem Statement
 
-> Describe a need, not a feature. "We need a mobile app" is a solution, not a problem.
+> Today, we live in the digital age, and as technology evolves, so does monetization methods. One such deceptive method is the subscription model. It in itself is not really deceptive, but how companies uses them, presenting free trials before fading into the background, waiting for you to forget about it, then, a week, maybe a month later, they'll quietly sap the blood from your wallet. 
 
 ### 1.1 Background
 
@@ -23,8 +23,8 @@
 
 | Method | Who / where | Key finding |
 |---|---|---|
-| Interview | [e.g., 2nd-year student, working part-time] | [What they said or did] |
-| Interview | [ ] | [ ] |
+| Interview | 3rd Year Student, My lover | [What they said or did] |
+| Interview | Sari-Sari store owner, My mother | [ ] |
 | Observation | [e.g., clinic waiting area, Monday 8–10 AM] | [ ] |
 | Document review | [e.g., current logbook or form] | [ ] |
 
