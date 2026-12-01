@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Home · Expect The Unexpected{% endblock %}
+
+{% block content %}
+  <p>Track active free trials and subscriptions before they silently charge your wallet.</p>
+  <ul>
+    {% for t in trials %}
+      <li>
+        #{{ t.number }} — <strong>{{ t.app_name }}</strong>
+        ({{ service_names[t.service_id] }}) · ₱{{ t.price }} ·
+        Account: {{ t.account_email }} ·
+        Ends: {{ t.end_date }} ({{ days_until(t.end_date) }} days left) ·
+        Status: {{ t.status }}
+      </li>
+    {% endfor %}
+  </ul>
+{% endblock %}

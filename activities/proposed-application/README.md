@@ -83,11 +83,11 @@
 
 ### 3.1 Concept
 
-> [Placeholder Name] is a lightweight web-based free-trial and subscription countdown tracker that acts as an early alarm system for your savings. The moment Bea signs up for a 7-day trial on Canva or another app, she opens the tracker and logs it in ten seconds using quick presets—saving the app name, which email account holds it, the price, and the trial end date. Instead of burying reminders inside a cluttered calendar or waiting for a late email receipt, the app displays all active trials on one high-contrast dashboard sorted by urgency. Days before the trial converts into a paid plan, the app sends clear reminders showing the exact email account to log into and cancel.
+> [Expect the Unexpected] is a lightweight web-based free-trial and subscription countdown tracker that acts as an early alarm system for your savings. The moment Bea signs up for a 7-day trial on Canva or another app, she opens the tracker and logs it in ten seconds using quick presets—saving the app name, which email account holds it, the price, and the trial end date. Instead of burying reminders inside a cluttered calendar or waiting for a late email receipt, the app displays all active trials on one high-contrast dashboard sorted by urgency. Days before the trial converts into a paid plan, the app sends clear reminders showing the exact email account to log into and cancel.
 
 ### 3.2 Value proposition
 
-> For students and everyday mobile users who juggle free trials across multiple accounts, [Placeholder Name] is a web-based subscription countdown tracker that warns you which trial is about to charge your wallet and which email account holds it before the deadline hits. Unlike mental notes, general calendar apps, or bank-linked finance trackers, it offers a 10-second manual quick-logger with zero financial logins required and simple and intuitive UI that even less media-literate users can spot at a glance.
+> For students and everyday mobile users who juggle free trials across multiple accounts, [Expect the Unexpected] is a web-based subscription countdown tracker that warns you which trial is about to charge your wallet and which email account holds it before the deadline hits. Unlike mental notes, general calendar apps, or bank-linked finance trackers, it offers a 10-second manual quick-logger with zero financial logins required and simple and intuitive UI that even less media-literate users can spot at a glance.
 
 > [Your value proposition]
 
