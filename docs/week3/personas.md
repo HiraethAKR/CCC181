@@ -37,7 +37,7 @@ Lina is sitting at her store counter on a slow afternoon and downloads a new dai
 
 ## Bea, the Multi-Account Student & Household Watchdog (Dashboard Manager)
 
-> "****, 800 was charged without any notice... They only emailed after they took my savings." *(interview)*
+> "... ****, 800 was charged without any notice... They only emailed after they took my savings.)(Translated)" *(interview)*
 
 | | |
 | --- | --- |
