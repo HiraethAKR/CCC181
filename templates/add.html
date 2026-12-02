@@ -1,6 +1,110 @@
 {% extends "base.html" %}
-{% block title %}Log Trial · Expect The Unexpected{% endblock %}
+{% block title %}Log a Free Trial · Expect The Unexpected{% endblock %}
+
 {% block content %}
-  <h1 class="h3">Log a Free Trial</h1>
-  <p>Form coming in Part 5.</p>
+<div class="row justify-content-center">
+  <div class="col-12 col-md-8 col-lg-6">
+    <h1 class="h3 mb-2">Log a Free Trial</h1>
+    <p class="text-body-secondary mb-3">
+      Record the account email and end date so you can cancel before it charges your wallet.
+    </p>
+
+    <div class="mb-3">
+      <div class="small fw-semibold mb-2">Quick presets (optional):</div>
+      <div class="d-flex flex-wrap gap-2">
+        <button type="button" class="btn btn-outline-secondary btn-sm preset-btn"
+                data-name="Canva Pro" data-service="1" data-price="800">
+          Canva Pro (₱800)
+        </button>
+        <button type="button" class="btn btn-outline-secondary btn-sm preset-btn"
+                data-name="Spotify Premium" data-service="2" data-price="149">
+          Spotify (₱149)
+        </button>
+        <button type="button" class="btn btn-outline-secondary btn-sm preset-btn"
+                data-name="Daily Bible Audio" data-service="3" data-price="299">
+          Bible / Reading App (₱299)
+        </button>
+      </div>
+    </div>
+
+    <form method="post" action="{{ url_for('add_trial') }}" novalidate id="add-form">
+      <div class="mb-3">
+        <label for="app_name" class="form-label">App or service name</label>
+        <input id="app_name" name="app_name" type="text" required
+               class="form-control {% if errors.app_name %}is-invalid{% endif %}"
+               value="{{ form.get('app_name', '') }}"
+               {% if errors.app_name %}aria-describedby="app-name-error"{% endif %}>
+        {% if errors.app_name %}
+          <div id="app-name-error" class="invalid-feedback">{{ errors.app_name }}</div>
+        {% endif %}
+      </div>
+
+      <div class="mb-3">
+        <label for="account_email" class="form-label">Account email used</label>
+        <input id="account_email" name="account_email" type="email" autocomplete="email" required
+               class="form-control {% if errors.account_email %}is-invalid{% endif %}"
+               value="{{ form.get('account_email', '') }}"
+               {% if errors.account_email %}aria-describedby="account-email-error"{% endif %}>
+        {% if errors.account_email %}
+          <div id="account-email-error" class="invalid-feedback">{{ errors.account_email }}</div>
+        {% endif %}
+      </div>
+
+      <div class="mb-3">
+        <label for="service_id" class="form-label">Category</label>
+        <select id="service_id" name="service_id" required
+                class="form-select {% if errors.service_id %}is-invalid{% endif %}"
+                {% if errors.service_id %}aria-describedby="service-error"{% endif %}>
+          <option value="">Choose a category…</option>
+          {% for s in services %}
+            <option value="{{ s.id }}"
+              {% if form.get('service_id') == s.id|string %}selected{% endif %}>{{ s.name }}</option>
+          {% endfor %}
+        </select>
+        {% if errors.service_id %}
+          <div id="service-error" class="invalid-feedback">{{ errors.service_id }}</div>
+        {% endif %}
+      </div>
+
+      <div class="mb-3">
+        <label for="price" class="form-label">Price after trial (₱)</label>
+        <input id="price" name="price" type="number" min="1" step="1" required
+               class="form-control {% if errors.price %}is-invalid{% endif %}"
+               value="{{ form.get('price', '') }}"
+               {% if errors.price %}aria-describedby="price-error"{% endif %}>
+        {% if errors.price %}
+          <div id="price-error" class="invalid-feedback">{{ errors.price }}</div>
+        {% endif %}
+      </div>
+
+      <div class="mb-4">
+        <label for="end_date" class="form-label">Trial end date</label>
+        <input id="end_date" name="end_date" type="date" required
+               class="form-control {% if errors.end_date %}is-invalid{% endif %}"
+               value="{{ form.get('end_date', '') }}"
+               aria-describedby="end-date-help {% if errors.end_date %}end-date-error{% endif %}">
+        <div id="end-date-help" class="form-text">
+          Pick the day the free trial ends and starts charging.
+        </div>
+        {% if errors.end_date %}
+          <div id="end-date-error" class="invalid-feedback">{{ errors.end_date }}</div>
+        {% endif %}
+      </div>
+
+      <button type="submit" class="btn btn-dark w-100">Start watching trial</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.querySelectorAll(".preset-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.getElementById("app_name").value = btn.dataset.name;
+      document.getElementById("service_id").value = btn.dataset.service;
+      document.getElementById("price").value = btn.dataset.price;
+    });
+  });
+</script>
 {% endblock %}

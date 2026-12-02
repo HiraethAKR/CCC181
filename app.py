@@ -54,12 +54,73 @@ def days_until(end_date_str):
 def index():
     return render_template("index.html")
 
-
-@app.route("/add")
-def add_form():
-    return render_template("add.html")
-
-
 @app.route("/dashboard")
 def dashboard():
+    return render_template("base.html")
+
+@app.get("/add")
+def add_form():
+    return render_template("add.html", services=SERVICES, form={}, errors={})
+
+
+@app.post("/add")
+def add_trial():
+    form = request.form
+    app_name = form.get("app_name", "").strip()
+    account_email = form.get("account_email", "").strip().lower()
+    service_id = form.get("service_id", type=int)
+    price_raw = form.get("price", "").strip()
+    end_date = form.get("end_date", "").strip()
+
+    errors = {}
+    if not app_name:
+        errors["app_name"] = "Enter the app or service name."
+    if "@" not in account_email or "." not in account_email.split("@")[-1]:
+        errors["account_email"] = "Enter the valid email address tied to this trial."
+    if service_id not in [s["id"] for s in SERVICES]:
+        errors["service_id"] = "Choose a category."
+
+    # Validate price (setting-specific field)
+    price = None
+    try:
+        price = int(price_raw)
+        if price <= 0:
+            errors["price"] = "Enter a peso amount greater than 0."
+    except ValueError:
+        errors["price"] = "Enter a valid whole number amount in pesos."
+
+    # Validate end date (setting-specific field)
+    if not end_date:
+        errors["end_date"] = "Pick the date when the free trial ends."
+    else:
+        try:
+            parsed_date = date.fromisoformat(end_date)
+            if parsed_date < date.today():
+                errors["end_date"] = "End date cannot be in the past."
+        except ValueError:
+            errors["end_date"] = "Enter a valid date (YYYY-MM-DD)."
+
+    if errors:
+        flash("Please fix the highlighted fields.", "danger")
+        return render_template("add.html", services=SERVICES, form=form, errors=errors), 400
+
+    number = TRIALS[-1]["number"] + 1 if TRIALS else 1
+    TRIALS.append({
+        "number": number,
+        "app_name": app_name,
+        "account_email": account_email,
+        "price": price,
+        "end_date": end_date,
+        "service_id": service_id,
+        "status": "active",
+    })
+    flash(f"Trial logged. Watching {app_name} as Trial #{number}.", "success")
+    return redirect(url_for("trial_watch", trial_id=number))
+
+
+@app.get("/trial/<int:trial_id>")
+def trial_watch(trial_id):
+    t = next((t for t in TRIALS if t["number"] == trial_id), None)
+    if t is None:
+        abort(404)
     return render_template("base.html")
