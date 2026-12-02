@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}Watchdog Dashboard · Expect The Unexpected{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">Watchdog Dashboard</h1>
+  <a href="{{ url_for('add_form') }}" class="btn btn-outline-dark">Log a Free Trial</a>
+</div>
+
+<!-- ★ Feature: Upcoming peso risk & saved summary -->
+<div class="border rounded p-3 mb-4 bg-light">
+  <div class="d-flex flex-wrap gap-4">
+    <div>
+      <span class="text-body-secondary small d-block">Upcoming risk</span>
+      <strong class="fs-5">₱{{ total_at_risk }}</strong>
+    </div>
+    <div>
+      <span class="text-body-secondary small d-block">Active trials watched</span>
+      <strong class="fs-5">{{ queue | length }}</strong>
+    </div>
+    <div>
+      <span class="text-body-secondary small d-block">Saved from canceled</span>
+      <strong class="fs-5">₱{{ total_saved }}</strong>
+    </div>
+  </div>
+</div>
+
+<!-- Controls: Category filter + Warn next urgent -->
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+  <form method="get" action="{{ url_for('dashboard') }}" class="d-flex flex-wrap align-items-end gap-2">
+    <div>
+      <label for="service_id" class="form-label small mb-1">Filter by category</label>
+      <select id="service_id" name="service_id" class="form-select">
+        <option value="">All categories</option>
+        {% for s in services %}
+          <option value="{{ s.id }}" {% if selected == s.id %}selected{% endif %}>
+            {{ s.name }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn btn-outline-dark">Filter</button>
+    {% if selected %}
+      <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary">Reset</a>
+    {% endif %}
+  </form>
+
+  {% if next_active %}
+    <form method="post" action="{{ url_for('dashboard_action', trial_id=next_active.number, action='warn') }}">
+      <button type="submit" class="btn btn-dark">
+        Warn next urgent (#{{ next_active.number }} {{ next_active.app_name }})
+      </button>
+    </form>
+  {% endif %}
+</div>
+
+{% if queue %}
+  <div class="table-responsive">
+    <table class="table table-bordered align-middle">
+      <caption class="caption-top">
+        Active and warned free trials ordered by soonest charge date.
+      </caption>
+      <thead class="table-light">
+        <tr>
+          <th scope="col">#</th>
+          <th scope="col">App &amp; Account</th>
+          <th scope="col">Category</th>
+          <th scope="col">Price</th>
+          <th scope="col">Ends / Left</th>
+          <th scope="col">Status</th>
+          <th scope="col">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in queue %}
+          {% set left = days_until(t.end_date) %}
+          <tr>
+            <td>
+              <a href="{{ url_for('trial_watch', trial_id=t.number) }}" class="fw-semibold text-dark">
+                #{{ t.number }}
+              </a>
+            </td>
+            <td>
+              <div class="fw-semibold">
+                <a href="{{ url_for('trial_watch', trial_id=t.number) }}" class="text-dark text-decoration-none">
+                  {{ t.app_name }}
+                </a>
+              </div>
+              <div class="small text-body-secondary">{{ t.account_email }}</div>
+            </td>
+            <td>{{ names[t.service_id] }}</td>
+            <td>₱{{ t.price }}</td>
+            <td>
+              <div>{{ t.end_date }}</div>
+              <div class="small {% if left <= 3 %}text-danger fw-semibold{% else %}text-body-secondary{% endif %}">
+                {% if left < 0 %}
+                  Expired
+                {% elif left == 0 %}
+                  Due today
+                {% elif left == 1 %}
+                  1 day left
+                {% else %}
+                  {{ left }} days left
+                {% endif %}
+              </div>
+            </td>
+            <td>
+              {% if t.status == "warned" %}
+                <span class="badge text-bg-warning">Warned</span>
+              {% else %}
+                <span class="badge text-bg-secondary">Active</span>
+              {% endif %}
+            </td>
+            <td>
+              <div class="d-flex flex-wrap gap-1">
+                {% if t.status == "active" %}
+                  <form method="post" action="{{ url_for('dashboard_action', trial_id=t.number, action='warn') }}">
+                    <button type="submit" class="btn btn-sm btn-outline-dark"
+                            aria-label="Warn trial {{ t.number }} ({{ t.app_name }})">
+                      Warn
+                    </button>
+                  </form>
+                {% endif %}
+                <form method="post" action="{{ url_for('dashboard_action', trial_id=t.number, action='cancel') }}">
+                  <button type="submit" class="btn btn-sm btn-success"
+                          aria-label="Mark trial {{ t.number }} ({{ t.app_name }}) as canceled">
+                    Canceled
+                  </button>
+                </form>
+                <form method="post" action="{{ url_for('dashboard_action', trial_id=t.number, action='charged') }}">
+                  <button type="submit" class="btn btn-sm btn-outline-danger"
+                          aria-label="Mark trial {{ t.number }} ({{ t.app_name }}) as charged">
+                    Charged
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="border rounded p-4 text-center">
+    <p class="mb-2">No active trials right now. Your wallet is safe.</p>
+    <a href="{{ url_for('add_form') }}" class="btn btn-dark">Log a Free Trial</a>
+  </div>
+{% endif %}
+{% endblock %}

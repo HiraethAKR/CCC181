@@ -54,9 +54,47 @@ def days_until(end_date_str):
 def index():
     return render_template("index.html")
 
-@app.route("/dashboard")
+@app.get("/dashboard")
 def dashboard():
-    return render_template("base.html")
+    service_id = request.args.get("service_id", type=int)
+    queue = [t for t in TRIALS if t["status"] in ("active", "warned")]
+    if service_id:
+        queue = [t for t in queue if t["service_id"] == service_id]
+
+    # Sort by soonest end_date first (Bea's persona rule)
+    queue.sort(key=lambda t: (t["end_date"], t["number"]))
+
+    names = {s["id"]: s["name"] for s in SERVICES}
+    total_at_risk = sum(t["price"] for t in queue)
+    total_saved = sum(t["price"] for t in TRIALS if t["status"] == "canceled")
+    next_active = next((t for t in queue if t["status"] == "active"), None)
+
+    return render_template(
+        "dashboard.html",
+        queue=queue,
+        services=SERVICES,
+        names=names,
+        selected=service_id,
+        total_at_risk=total_at_risk,
+        total_saved=total_saved,
+        next_active=next_active,
+        days_until=days_until,
+    )
+
+
+@app.post("/dashboard/trials/<int:trial_id>/<action>")
+def dashboard_action(trial_id, action):
+    new_status = {
+        "warn": "warned",
+        "cancel": "canceled",
+        "charged": "charged",
+    }.get(action)
+    t = next((t for t in TRIALS if t["number"] == trial_id), None)
+    if t is None or new_status is None:
+        abort(404)
+    t["status"] = new_status
+    flash(f"Trial #{trial_id} ({t['app_name']}) marked {new_status}.", "info")
+    return redirect(url_for("dashboard"))
 
 @app.get("/add")
 def add_form():
