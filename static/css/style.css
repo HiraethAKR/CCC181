@@ -12,13 +12,11 @@ body {
 }
 
 .btn,
+.btn-sm,
 .form-control,
 .form-select {
   min-height: 44px;
-}
-
-.btn-sm {
-  min-height: 38px;
+  min-width: 44px;
 }
 
 header {
