@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Trial #{{ trial.number }} · Expect The Unexpected{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-12 col-md-8 col-lg-6">
+    <div class="card border">
+      <div class="card-body p-4">
+        <div class="text-body-secondary small mb-1">
+          Trial #{{ trial.number }} · {{ service.name }}
+        </div>
+
+        <h1 class="h3 mb-3">{{ trial.app_name }}</h1>
+
+        <div class="border-top border-bottom py-3 my-3 text-center">
+          <div class="display-3 fw-bold">
+            {% if days_left < 0 %}
+              Expired
+            {% elif days_left == 0 %}
+              Due today
+            {% elif days_left == 1 %}
+              1 day left
+            {% else %}
+              {{ days_left }} days left
+            {% endif %}
+          </div>
+          <div class="mt-1">
+            Will charge <strong>₱{{ trial.price }}</strong> on <strong>{{ trial.end_date }}</strong>
+          </div>
+        </div>
+
+        <p class="mb-3">
+          <strong>Account email:</strong> {{ trial.account_email }}
+        </p>
+
+        <div id="live-status" aria-live="polite" class="mb-4">
+          <div class="mb-2">
+            <strong>Status:</strong>
+            {% if trial.status == "active" %}
+              <span id="status-badge" class="badge text-bg-secondary fs-6">Active</span>
+            {% elif trial.status == "warned" %}
+              <span id="status-badge" class="badge text-bg-warning fs-6">Warned — Cancel Soon</span>
+            {% elif trial.status == "canceled" %}
+              <span id="status-badge" class="badge text-bg-success fs-6">Canceled</span>
+            {% else %}
+              <span id="status-badge" class="badge text-bg-danger fs-6">Charged</span>
+            {% endif %}
+          </div>
+
+          <p id="ahead-text" class="mb-0 fw-semibold">
+            {% if trial.status == "canceled" %}
+              This trial is canceled. No charge expected.
+            {% elif trial.status == "charged" %}
+              This trial was marked as charged.
+            {% elif ahead == 0 %}
+              Next to charge!
+            {% elif ahead == 1 %}
+              1 trial expiring sooner than this one.
+            {% else %}
+              {{ ahead }} trials expiring sooner than this one.
+            {% endif %}
+          </p>
+        </div>
+
+        {% if trial.status in ("active", "warned") %}
+          <form id="cancel-form" method="post" action="{{ url_for('cancel_trial', trial_id=trial.number) }}" class="mb-2">
+            <button type="submit" class="btn btn-outline-danger w-100">
+              Mark as Canceled
+            </button>
+          </form>
+        {% endif %}
+
+        <a href="{{ url_for('dashboard') }}" class="btn btn-outline-dark w-100">
+          Back to Watchdog
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const statusUrl = "{{ url_for('trial_status', trial_id=trial.number) }}";
+
+  const statusMeta = {
+    active:   { label: "Active",               cls: "badge text-bg-secondary fs-6" },
+    warned:   { label: "Warned — Cancel Soon", cls: "badge text-bg-warning fs-6" },
+    canceled: { label: "Canceled",             cls: "badge text-bg-success fs-6" },
+    charged:  { label: "Charged",              cls: "badge text-bg-danger fs-6" }
+  };
+
+  async function refreshStatus() {
+    try {
+      const res = await fetch(statusUrl);
+      if (!res.ok) return;
+      const data = await res.json();
+
+      const badge = document.getElementById("status-badge");
+      const aheadText = document.getElementById("ahead-text");
+      const cancelForm = document.getElementById("cancel-form");
+
+      const meta = statusMeta[data.status] || statusMeta.active;
+      if (badge) {
+        badge.textContent = meta.label;
+        badge.className = meta.cls;
+      }
+
+      if (aheadText) {
+        if (data.status === "canceled") {
+          aheadText.textContent = "This trial is canceled. No charge expected.";
+        } else if (data.status === "charged") {
+          aheadText.textContent = "This trial was marked as charged.";
+        } else if (data.ahead === 0) {
+          aheadText.textContent = "Next to charge!";
+        } else if (data.ahead === 1) {
+          aheadText.textContent = "1 trial expiring sooner than this one.";
+        } else {
+          aheadText.textContent = `${data.ahead} trials expiring sooner than this one.`;
+        }
+      }
+
+      if (cancelForm && (data.status === "canceled" || data.status === "charged")) {
+        cancelForm.remove();
+      }
+    } catch (err) {
+      console.warn("Could not refresh status", err);
+    }
+  }
+
+  setInterval(refreshStatus, 10000);
+</script>
+{% endblock %}
