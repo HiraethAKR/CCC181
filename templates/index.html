@@ -2,16 +2,16 @@
 {% block title %}Home · Expect The Unexpected{% endblock %}
 
 {% block content %}
-  <p>Track active free trials and subscriptions before they silently charge your wallet.</p>
-  <ul>
-    {% for t in trials %}
-      <li>
-        #{{ t.number }} — <strong>{{ t.app_name }}</strong>
-        ({{ service_names[t.service_id] }}) · ₱{{ t.price }} ·
-        Account: {{ t.account_email }} ·
-        Ends: {{ t.end_date }} ({{ days_until(t.end_date) }} days left) ·
-        Status: {{ t.status }}
-      </li>
-    {% endfor %}
-  </ul>
+<div class="row justify-content-center py-4">
+  <div class="col-12 col-md-8 col-lg-6">
+    <h1 class="h2 mb-3">Expect The Unexpected</h1>
+    <p class="mb-4">
+      Log active free trials and subscriptions across all your accounts so you can cancel them before they silently charge your wallet.
+    </p>
+    <div class="d-grid gap-2 d-sm-flex">
+      <a href="{{ url_for('add_form') }}" class="btn btn-dark btn-lg">Log a Free Trial</a>
+      <a href="{{ url_for('dashboard') }}" class="btn btn-outline-dark btn-lg">Open Watchdog</a>
+    </div>
+  </div>
+</div>
 {% endblock %}

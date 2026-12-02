@@ -8,10 +8,17 @@
 }
 
 body {
-  margin: 0;
-  font-family: "IBM Plex Sans", Arial, sans-serif;
-  background: var(--paper);
-  color: #1B2438;
+  font-size: 1rem;
+}
+
+.btn,
+.form-control,
+.form-select {
+  min-height: 44px;
+}
+
+.btn-sm {
+  min-height: 38px;
 }
 
 header {

@@ -1,7 +1,8 @@
 from datetime import date
-from flask import Flask, render_template
+from flask import Flask, abort, flash, redirect, render_template, request, url_for
 
 app = Flask(__name__)
+app.secret_key = "dev-only-change-me"  
 
 SERVICES = [
     {"id": 1, "name": "Design & Productivity"},
@@ -10,7 +11,8 @@ SERVICES = [
     {"id": 4, "name": "Mobile Games"},
 ]
 
-
+# Each trial: number, app_name, account_email, price, end_date (YYYY-MM-DD), service_id, status
+# status is one of: active, warned, canceled, charged
 TRIALS = [
     {
         "number": 1,
@@ -50,10 +52,14 @@ def days_until(end_date_str):
 
 @app.route("/")
 def index():
-    service_names = {s["id"]: s["name"] for s in SERVICES}
-    return render_template(
-        "index.html",
-        trials=TRIALS,
-        service_names=service_names,
-        days_until=days_until,
-    )
+    return render_template("index.html")
+
+
+@app.route("/add")
+def add_form():
+    return render_template("add.html")
+
+
+@app.route("/dashboard")
+def dashboard():
+    return render_template("base.html")
