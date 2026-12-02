@@ -56,7 +56,7 @@
 
 {% if queue %}
   <div class="table-responsive">
-    <table class="table table-bordered align-middle">
+    <table class="table table-bordered align-middle mb-0">
       <caption class="caption-top">
         Active and warned free trials ordered by soonest charge date.
       </caption>
@@ -64,10 +64,10 @@
         <tr>
           <th scope="col">#</th>
           <th scope="col">App &amp; Account</th>
-          <th scope="col">Category</th>
-          <th scope="col">Price</th>
-          <th scope="col">Ends / Left</th>
-          <th scope="col">Status</th>
+          <th scope="col" class="d-none d-md-table-cell">Category</th>
+          <th scope="col" class="d-none d-md-table-cell">Price</th>
+          <th scope="col" class="d-none d-md-table-cell">Ends / Left</th>
+          <th scope="col" class="d-none d-md-table-cell">Status</th>
           <th scope="col">Actions</th>
         </tr>
       </thead>
@@ -80,17 +80,33 @@
                 #{{ t.number }}
               </a>
             </td>
-            <td>
+            <td class="text-break">
               <div class="fw-semibold">
                 <a href="{{ url_for('trial_watch', trial_id=t.number) }}" class="text-dark text-decoration-none">
                   {{ t.app_name }}
                 </a>
               </div>
               <div class="small text-body-secondary">{{ t.account_email }}</div>
+
+              <!-- Compact summary shown only on mobile (<768px) so nothing is cut off -->
+              <div class="d-md-none small mt-1">
+                <div><strong>₱{{ t.price }}</strong> · {{ names[t.service_id] }}</div>
+                <div class="{% if left <= 3 %}text-danger fw-semibold{% else %}text-body-secondary{% endif %}">
+                  {{ t.end_date }}
+                  ({% if left < 0 %}Expired{% elif left == 0 %}Due today{% elif left == 1 %}1 day left{% else %}{{ left }} days left{% endif %})
+                </div>
+                <div class="mt-1">
+                  {% if t.status == "warned" %}
+                    <span class="badge text-bg-warning">Warned</span>
+                  {% else %}
+                    <span class="badge text-bg-secondary">Active</span>
+                  {% endif %}
+                </div>
+              </div>
             </td>
-            <td>{{ names[t.service_id] }}</td>
-            <td>₱{{ t.price }}</td>
-            <td>
+            <td class="d-none d-md-table-cell">{{ names[t.service_id] }}</td>
+            <td class="d-none d-md-table-cell">₱{{ t.price }}</td>
+            <td class="d-none d-md-table-cell">
               <div>{{ t.end_date }}</div>
               <div class="small {% if left <= 3 %}text-danger fw-semibold{% else %}text-body-secondary{% endif %}">
                 {% if left < 0 %}
@@ -104,7 +120,7 @@
                 {% endif %}
               </div>
             </td>
-            <td>
+            <td class="d-none d-md-table-cell">
               {% if t.status == "warned" %}
                 <span class="badge text-bg-warning">Warned</span>
               {% else %}
@@ -112,23 +128,23 @@
               {% endif %}
             </td>
             <td>
-              <div class="d-flex flex-wrap gap-1">
+              <div class="d-flex flex-column flex-md-row flex-wrap gap-1">
                 {% if t.status == "active" %}
                   <form method="post" action="{{ url_for('dashboard_action', trial_id=t.number, action='warn') }}">
-                    <button type="submit" class="btn btn-sm btn-outline-dark"
+                    <button type="submit" class="btn btn-sm btn-outline-dark w-100"
                             aria-label="Warn trial {{ t.number }} ({{ t.app_name }})">
                       Warn
                     </button>
                   </form>
                 {% endif %}
                 <form method="post" action="{{ url_for('dashboard_action', trial_id=t.number, action='cancel') }}">
-                  <button type="submit" class="btn btn-sm btn-success"
+                  <button type="submit" class="btn btn-sm btn-success w-100"
                           aria-label="Mark trial {{ t.number }} ({{ t.app_name }}) as canceled">
                     Canceled
                   </button>
                 </form>
                 <form method="post" action="{{ url_for('dashboard_action', trial_id=t.number, action='charged') }}">
-                  <button type="submit" class="btn btn-sm btn-outline-danger"
+                  <button type="submit" class="btn btn-sm btn-outline-danger w-100"
                           aria-label="Mark trial {{ t.number }} ({{ t.app_name }}) as charged">
                     Charged
                   </button>
