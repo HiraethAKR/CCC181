@@ -8,8 +8,7 @@
 - **Student ID:** 2024-1714
 - **Section:** CS3B
 - **Date:** 2026-12-02
-- **Pull Request:** `https://github.com/HiraethAKR/CCC181/pull/<PR-number>`
-
+- **Pull Request:** `https://github.com/HiraethAKR/CCC181/pull/#2
 ## Personas
 
 Full details: [docs/week3/personas.md](personas.md)
