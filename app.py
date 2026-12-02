@@ -186,3 +186,16 @@ def cancel_trial(trial_id):
     t["status"] = "canceled"
     flash(f"Trial #{trial_id} ({t['app_name']}) marked as canceled.", "success")
     return redirect(url_for("index"))
+
+@app.get("/trial/<int:trial_id>/status.json")
+def trial_status(trial_id):
+    t = next((t for t in TRIALS if t["number"] == trial_id), None)
+    if t is None:
+        abort(404)
+    ahead = sum(
+        1 for x in TRIALS
+        if x["status"] in ("active", "warned")
+        and x["number"] != t["number"]
+        and (x["end_date"], x["number"]) < (t["end_date"], t["number"])
+    )
+    return {"status": t["status"], "ahead": ahead}
