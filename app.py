@@ -1,10 +1,11 @@
 import os
-from datetime import date
+from datetime import date, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 
 from dotenv import load_dotenv
 from flask import Flask, abort, flash, redirect, render_template, request, url_for
 from flask_migrate import Migrate
+from sqlalchemy import and_, func, or_
 from sqlalchemy.exc import IntegrityError
 
 from models import Service, Trial, User, db
@@ -26,6 +27,8 @@ PAYMENT_METHODS = [
     ("other", "Other"),
 ]
 
+PH_TIME = timezone(timedelta(hours=8))  # Philippine time has no daylight saving
+
 
 @app.cli.command("seed")
 def seed():
@@ -33,7 +36,7 @@ def seed():
     starting = [
         "Design & Productivity",
         "Streaming & Entertainment",
-        "Reading & Bible Apps",
+        "Reading Apps",
         "Mobile Games",
     ]
     for name in starting:
@@ -44,14 +47,30 @@ def seed():
     print("Categories are ready.")
 
 
-def days_until(end_date_str):
-    """Return number of days remaining until a trial's end_date."""
-    target = date.fromisoformat(end_date_str)
-    return (target - date.today()).days
+def days_until(end_date):
+    """Return number of days remaining until a trial's end date."""
+    return (end_date - date.today()).days
 
 
 def all_services():
     return db.session.scalars(db.select(Service).order_by(Service.name)).all()
+
+
+@app.template_filter("local")
+def local_time(value):
+    """Show a database time in Philippine time, e.g. Dec 07, 08:01 AM."""
+    return value.astimezone(PH_TIME).strftime("%b %d, %I:%M %p") if value else ""
+
+
+def trials_sooner(t):
+    """Count active or warned trials that end before t (ties go to the lower id)."""
+    stmt = (db.select(func.count())
+            .select_from(Trial)
+            .where(Trial.status.in_(["active", "warned"]),
+                   Trial.id != t.id,
+                   or_(Trial.end_date < t.end_date,
+                       and_(Trial.end_date == t.end_date, Trial.id < t.id))))
+    return db.session.scalar(stmt)
 
 
 @app.route("/")
@@ -60,7 +79,7 @@ def index():
 
 
 # ---------------------------------------------------------------------------
-# Part 7: Create. Log a trial in PostgreSQL.
+# Create: log a trial
 # ---------------------------------------------------------------------------
 @app.get("/add")
 def add_form():
@@ -138,29 +157,28 @@ def add_trial():
 
 
 # ---------------------------------------------------------------------------
-# OLD WEEK 3 ROUTES. They still use the deleted SERVICES and TRIALS lists, so
-# they will error until Part 8 (read) and Part 9 (update and delete) replace them.
+# Read: Trial Watch and the Watchdog Dashboard
 # ---------------------------------------------------------------------------
 @app.get("/dashboard")
 def dashboard():
     service_id = request.args.get("service_id", type=int)
-    queue = [t for t in TRIALS if t["status"] in ("active", "warned")]
+    stmt = (db.select(Trial)
+            .where(Trial.status.in_(["active", "warned"]))
+            .order_by(Trial.end_date, Trial.id))
     if service_id:
-        queue = [t for t in queue if t["service_id"] == service_id]
+        stmt = stmt.where(Trial.service_id == service_id)
+    queue = db.session.scalars(stmt).all()
 
-    # Sort by soonest end_date first (Bea's persona rule)
-    queue.sort(key=lambda t: (t["end_date"], t["number"]))
-
-    names = {s["id"]: s["name"] for s in SERVICES}
-    total_at_risk = sum(t["price"] for t in queue)
-    total_saved = sum(t["price"] for t in TRIALS if t["status"] == "canceled")
-    next_active = next((t for t in queue if t["status"] == "active"), None)
+    total_at_risk = sum(t.price for t in queue)
+    total_saved = db.session.scalar(
+        db.select(func.coalesce(func.sum(Trial.price), 0))
+        .where(Trial.status == "canceled"))
+    next_active = next((t for t in queue if t.status == "active"), None)
 
     return render_template(
         "dashboard.html",
         queue=queue,
-        services=SERVICES,
-        names=names,
+        services=all_services(),
         selected=service_id,
         total_at_risk=total_at_risk,
         total_saved=total_saved,
@@ -169,6 +187,23 @@ def dashboard():
     )
 
 
+@app.get("/trial/<int:trial_id>")
+def trial_watch(trial_id):
+    t = db.get_or_404(Trial, trial_id)
+    return render_template("trial.html", trial=t, service=t.service,
+                           ahead=trials_sooner(t),
+                           days_left=days_until(t.end_date))
+
+
+@app.get("/trial/<int:trial_id>/status.json")
+def trial_status(trial_id):
+    t = db.get_or_404(Trial, trial_id)
+    return {"status": t.status, "ahead": trials_sooner(t)}
+
+
+# ---------------------------------------------------------------------------
+# Update and delete. Every route that changes data is a POST.
+# ---------------------------------------------------------------------------
 @app.post("/dashboard/trials/<int:trial_id>/<action>")
 def dashboard_action(trial_id, action):
     new_status = {
@@ -176,55 +211,33 @@ def dashboard_action(trial_id, action):
         "cancel": "canceled",
         "charged": "charged",
     }.get(action)
-    t = next((t for t in TRIALS if t["number"] == trial_id), None)
-    if t is None or new_status is None:
+    if new_status is None:
         abort(404)
-    t["status"] = new_status
-    flash(f"Trial #{trial_id} ({t['app_name']}) marked {new_status}.", "info")
+    t = db.get_or_404(Trial, trial_id)
+    t.status = new_status
+    db.session.commit()
+    flash(f"Trial #{trial_id} ({t.app_name}) marked {new_status}.", "info")
     return redirect(url_for("dashboard"))
-
-
-@app.get("/trial/<int:trial_id>")
-def trial_watch(trial_id):
-    t = next((t for t in TRIALS if t["number"] == trial_id), None)
-    if t is None:
-        abort(404)
-    ahead = [
-        x for x in TRIALS
-        if x["status"] in ("active", "warned")
-        and x["number"] != t["number"]
-        and (x["end_date"], x["number"]) < (t["end_date"], t["number"])
-    ]
-    service = next(s for s in SERVICES if s["id"] == t["service_id"])
-    days_left = days_until(t["end_date"])
-    return render_template(
-        "trial.html",
-        trial=t,
-        service=service,
-        ahead=len(ahead),
-        days_left=days_left,
-    )
 
 
 @app.post("/trial/<int:trial_id>/cancel")
 def cancel_trial(trial_id):
-    t = next((t for t in TRIALS if t["number"] == trial_id), None)
-    if t is None:
-        abort(404)
-    t["status"] = "canceled"
-    flash(f"Trial #{trial_id} ({t['app_name']}) marked as canceled.", "success")
+    """Soft cancel: the row stays so it counts toward total saved."""
+    t = db.get_or_404(Trial, trial_id)
+    t.status = "canceled"
+    db.session.commit()
+    flash(f"Trial #{trial_id} ({t.app_name}) marked as canceled.", "success")
     return redirect(url_for("index"))
 
 
-@app.get("/trial/<int:trial_id>/status.json")
-def trial_status(trial_id):
-    t = next((t for t in TRIALS if t["number"] == trial_id), None)
-    if t is None:
-        abort(404)
-    ahead = sum(
-        1 for x in TRIALS
-        if x["status"] in ("active", "warned")
-        and x["number"] != t["number"]
-        and (x["end_date"], x["number"]) < (t["end_date"], t["number"])
-    )
-    return {"status": t["status"], "ahead": ahead}
+@app.post("/dashboard/trials/<int:trial_id>/delete")
+def delete_trial(trial_id):
+    """Hard delete: only for a trial that is still active or warned."""
+    t = db.get_or_404(Trial, trial_id)
+    if t.status not in ("active", "warned"):
+        flash(f"Trial #{trial_id} is {t.status}, so it stays on record.", "danger")
+        return redirect(url_for("dashboard"))
+    db.session.delete(t)
+    db.session.commit()
+    flash(f"Trial #{trial_id} was deleted.", "warning")
+    return redirect(url_for("dashboard"))
