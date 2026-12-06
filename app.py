@@ -1,11 +1,13 @@
 import os
 from datetime import date
+from decimal import Decimal, InvalidOperation
 
 from dotenv import load_dotenv
 from flask import Flask, abort, flash, redirect, render_template, request, url_for
 from flask_migrate import Migrate
+from sqlalchemy.exc import IntegrityError
 
-from models import Service, db
+from models import Service, Trial, User, db
 
 load_dotenv()
 
@@ -16,6 +18,14 @@ app.config["SQLALCHEMY_ECHO"] = os.environ.get("SQLALCHEMY_ECHO") == "1"
 
 db.init_app(app)
 migrate = Migrate(app, db)
+
+PAYMENT_METHODS = [
+    ("gcash", "GCash"),
+    ("maya", "Maya"),
+    ("card", "Debit or credit card"),
+    ("other", "Other"),
+]
+
 
 @app.cli.command("seed")
 def seed():
@@ -33,45 +43,6 @@ def seed():
     db.session.commit()
     print("Categories are ready.")
 
-SERVICES = [
-    {"id": 1, "name": "Design & Productivity"},
-    {"id": 2, "name": "Streaming & Entertainment"},
-    {"id": 3, "name": "Reading & Bible Apps"},
-    {"id": 4, "name": "Mobile Games"},
-]
-
-# Each trial: number, app_name, account_email, price, end_date (YYYY-MM-DD), service_id, status
-# status is one of: active, warned, canceled, charged
-TRIALS = [
-    {
-        "number": 1,
-        "app_name": "Canva Pro",
-        "account_email": "bea.school@gmail.com",
-        "price": 800,
-        "end_date": "2026-12-04",
-        "service_id": 1,
-        "status": "active",
-    },
-    {
-        "number": 2,
-        "app_name": "Daily Bible Audio",
-        "account_email": "mom.phone@gmail.com",
-        "price": 299,
-        "end_date": "2026-12-06",
-        "service_id": 3,
-        "status": "active",
-    },
-    {
-        "number": 3,
-        "app_name": "Spotify Premium",
-        "account_email": "bea.personal@gmail.com",
-        "price": 149,
-        "end_date": "2026-12-15",
-        "service_id": 2,
-        "status": "active",
-    },
-]
-
 
 def days_until(end_date_str):
     """Return number of days remaining until a trial's end_date."""
@@ -79,10 +50,97 @@ def days_until(end_date_str):
     return (target - date.today()).days
 
 
+def all_services():
+    return db.session.scalars(db.select(Service).order_by(Service.name)).all()
+
+
 @app.route("/")
 def index():
     return render_template("index.html")
 
+
+# ---------------------------------------------------------------------------
+# Part 7: Create. Log a trial in PostgreSQL.
+# ---------------------------------------------------------------------------
+@app.get("/add")
+def add_form():
+    return render_template("add.html", services=all_services(),
+                           payment_methods=PAYMENT_METHODS, form={}, errors={})
+
+
+@app.post("/add")
+def add_trial():
+    form = request.form
+    app_name = form.get("app_name", "").strip()
+    account_email = form.get("account_email", "").strip().lower()
+    service_id = form.get("service_id", type=int)
+    payment_method = form.get("payment_method", "")
+    price_raw = form.get("price", "").strip()
+    end_date = form.get("end_date", "").strip()
+
+    service = db.session.get(Service, service_id) if service_id else None
+
+    errors = {}
+    if not app_name or len(app_name) > 80:
+        errors["app_name"] = "Enter the app or service name (up to 80 characters)."
+    if ("@" not in account_email or "." not in account_email.split("@")[-1]
+            or len(account_email) > 120):
+        errors["account_email"] = "Enter the valid email address tied to this trial."
+    if service is None:
+        errors["service_id"] = "Choose a category."
+    if payment_method not in [value for value, _ in PAYMENT_METHODS]:
+        errors["payment_method"] = "Choose how this trial will be paid."
+
+    price = None
+    try:
+        price = Decimal(price_raw)
+        if not price.is_finite() or price <= 0 or price >= 10**8:
+            errors["price"] = "Enter an amount in pesos greater than 0."
+        elif price.as_tuple().exponent < -2:
+            errors["price"] = "Use at most 2 decimal places, like 299.99."
+    except InvalidOperation:
+        errors["price"] = "Enter a valid amount in pesos, like 299.99."
+
+    parsed_date = None
+    if not end_date:
+        errors["end_date"] = "Pick the date when the free trial ends."
+    else:
+        try:
+            parsed_date = date.fromisoformat(end_date)
+            if parsed_date < date.today():
+                errors["end_date"] = "End date cannot be in the past."
+        except ValueError:
+            errors["end_date"] = "Enter a valid date (YYYY-MM-DD)."
+
+    if errors:
+        flash("Please fix the highlighted fields.", "danger")
+        return render_template("add.html", services=all_services(),
+                               payment_methods=PAYMENT_METHODS,
+                               form=form, errors=errors), 400
+
+    user = db.session.scalar(db.select(User).filter_by(email=account_email))
+    if user is None:
+        user = User(email=account_email)
+    trial = Trial(user=user, service=service, app_name=app_name, price=price,
+                  payment_method=payment_method, end_date=parsed_date)
+    db.session.add(trial)
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        flash("You already logged this trial (same email, app and end date).", "danger")
+        return render_template("add.html", services=all_services(),
+                               payment_methods=PAYMENT_METHODS,
+                               form=form, errors={}), 409
+
+    flash(f"Trial logged. Watching {app_name} as Trial #{trial.id}.", "success")
+    return redirect(url_for("trial_watch", trial_id=trial.id))
+
+
+# ---------------------------------------------------------------------------
+# OLD WEEK 3 ROUTES. They still use the deleted SERVICES and TRIALS lists, so
+# they will error until Part 8 (read) and Part 9 (update and delete) replace them.
+# ---------------------------------------------------------------------------
 @app.get("/dashboard")
 def dashboard():
     service_id = request.args.get("service_id", type=int)
@@ -125,65 +183,6 @@ def dashboard_action(trial_id, action):
     flash(f"Trial #{trial_id} ({t['app_name']}) marked {new_status}.", "info")
     return redirect(url_for("dashboard"))
 
-@app.get("/add")
-def add_form():
-    return render_template("add.html", services=SERVICES, form={}, errors={})
-
-
-@app.post("/add")
-def add_trial():
-    form = request.form
-    app_name = form.get("app_name", "").strip()
-    account_email = form.get("account_email", "").strip().lower()
-    service_id = form.get("service_id", type=int)
-    price_raw = form.get("price", "").strip()
-    end_date = form.get("end_date", "").strip()
-
-    errors = {}
-    if not app_name:
-        errors["app_name"] = "Enter the app or service name."
-    if "@" not in account_email or "." not in account_email.split("@")[-1]:
-        errors["account_email"] = "Enter the valid email address tied to this trial."
-    if service_id not in [s["id"] for s in SERVICES]:
-        errors["service_id"] = "Choose a category."
-
-    # Validate price (setting-specific field)
-    price = None
-    try:
-        price = int(price_raw)
-        if price <= 0:
-            errors["price"] = "Enter a peso amount greater than 0."
-    except ValueError:
-        errors["price"] = "Enter a valid whole number amount in pesos."
-
-    # Validate end date (setting-specific field)
-    if not end_date:
-        errors["end_date"] = "Pick the date when the free trial ends."
-    else:
-        try:
-            parsed_date = date.fromisoformat(end_date)
-            if parsed_date < date.today():
-                errors["end_date"] = "End date cannot be in the past."
-        except ValueError:
-            errors["end_date"] = "Enter a valid date (YYYY-MM-DD)."
-
-    if errors:
-        flash("Please fix the highlighted fields.", "danger")
-        return render_template("add.html", services=SERVICES, form=form, errors=errors), 400
-
-    number = TRIALS[-1]["number"] + 1 if TRIALS else 1
-    TRIALS.append({
-        "number": number,
-        "app_name": app_name,
-        "account_email": account_email,
-        "price": price,
-        "end_date": end_date,
-        "service_id": service_id,
-        "status": "active",
-    })
-    flash(f"Trial logged. Watching {app_name} as Trial #{number}.", "success")
-    return redirect(url_for("trial_watch", trial_id=number))
-
 
 @app.get("/trial/<int:trial_id>")
 def trial_watch(trial_id):
@@ -215,6 +214,7 @@ def cancel_trial(trial_id):
     t["status"] = "canceled"
     flash(f"Trial #{trial_id} ({t['app_name']}) marked as canceled.", "success")
     return redirect(url_for("index"))
+
 
 @app.get("/trial/<int:trial_id>/status.json")
 def trial_status(trial_id):
