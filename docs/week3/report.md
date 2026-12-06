@@ -8,7 +8,8 @@
 - **Student ID:** 2024-1714
 - **Section:** CS3B
 - **Date:** 2026-12-02
-- **Pull Request:** `https://github.com/HiraethAKR/CCC181/pull/#2
+- **Pull Request:** https://github.com/HiraethAKR/CCC181/pull/2
+
 ## Personas
 
 Full details: [docs/week3/personas.md](personas.md)
@@ -27,27 +28,27 @@ Used by **Lina** (on mobile) and **Bea** (on laptop) to log a new free trial wit
 
 | Phone (375 px) | Laptop |
 | --- | --- |
-| ![Log Trial on a phone](screenshots/add-phone.png) | ![Log Trial on a laptop](screenshots/add-laptop.png) |
+| ![Log Trial on a phone (top)](screenshots/add-Phone-1.png)<br>![Log Trial on a phone (bottom)](screenshots/add-Phone-2.png) | ![Log Trial on a Desktop](screenshots/add-Desktop.png) |
 
 ### 2. Trial Watch (`/trial/<id>`)
 Used by **Lina** and **Bea** to check a single trial's countdown, peso amount at risk, status badge, and urgency rank, with live 10-second polling and a cancel button (**FR-02**).
 
 | Phone (375 px) | Laptop |
 | --- | --- |
-| ![Trial Watch on a phone](screenshots/trial-phone.png) | ![Trial Watch on a laptop](screenshots/trial-laptop.png) |
+| ![Trial Watch on a phone](screenshots/trial-Phone.png) | ![Trial Watch on a Desktop](screenshots/trial-Desktop.png) |
 
 ### 3. Watchdog Dashboard (`/dashboard`)
 Used by **Bea** to monitor all active and warned trials sorted by soonest expiry, filter by category, check total peso risk, and trigger one-click status updates (**FR-02, FR-04**).
 
 | Phone (375 px) | Laptop |
 | --- | --- |
-| ![Watchdog Dashboard on a phone](screenshots/dashboard-phone.png) | ![Watchdog Dashboard on a laptop](screenshots/dashboard-laptop.png) |
+| ![Watchdog Dashboard on a phone (top)](screenshots/dashboard-Phone-1_fix-after.png)<br>![Watchdog Dashboard on a phone (bottom)](screenshots/dashboard-Phone-2_fix-after.png.png) | ![Watchdog Dashboard on a Desktop](screenshots/dashboard-Desktop.png) |
 
 ## Design decisions
 
 1. **Displaying `account_email` directly underneath every app name on the dashboard and Trial Watch:** Made because the 3rd-year student in my Week 1 interview lost ₱800+ on Canva after switching between multiple Gmail accounts and forgetting which login held the active trial.
 2. **Making the days-left countdown and peso charge (`Will charge ₱800 on 2026-12-04`) the largest text on Trial Watch:** Made because my Week 1 observation showed that less media-literate mobile users often assume free trials automatically end on their own unless the upcoming deduction is stated bluntly.
-3. **Placing the `Warn next urgent` button right above the Watchdog table and auto-filling a 7-day end date on quick presets:** Made from self-review and usability testing so the most common actions take one click without mental date math or hunting through wide table columns on mobile.
+3. **Placing the `Warn next urgent` button right above the Watchdog table and collapsing secondary table columns into a mobile summary at 375 px:** Made from self-review and usability testing so the most common actions take one click without having the Price, Status, and Action buttons cut off on a narrow phone screen.
 
 ## Self-review
 
@@ -71,14 +72,14 @@ Full details: [docs/week3/accessibility.md](accessibility.md)
 
 Full notes: [docs/week3/usability-test.md](usability-test.md)
 
-- **Task 1 (Log a 7-day trial):** Completed in ~25s. Tester used the quick preset button easily but paused to calculate the date 7 days from today for the `Trial end date` field.
+- **Task 1 (Log a 7-day trial):** Completed in ~25s. Tester used the quick preset button and logged the trial cleanly.
 - **Task 2 (Check countdown, position, and trial number):** Completed in ~5s. Tester immediately read out the trial number, days left, and how many trials were expiring sooner.
-- **Task 3 (Flag next urgent trial and mark canceled on Watchdog):** Completed in ~12s. Tester used `Warn next urgent` at the top and clicked `Canceled` without hesitation.
-- **One improvement made:** Updated the quick-preset buttons on `/add` to automatically fill `Trial end date` to 7 days from today (`YYYY-MM-DD`) and display helper text confirming the auto-filled date.
+- **Task 3 (Flag next urgent trial and mark canceled on Watchdog):** Completed in ~18s. On 375 px mobile width, the 7-column table pushed Price, Days Left, Status, and row Action buttons off the right edge of the screen and cut off the table caption.
+- **One improvement made:** Used Bootstrap responsive visibility (`d-none d-md-table-cell` and `d-md-none`) in `templates/dashboard.html` so desktop keeps all 7 columns while 375 px mobile displays a compact summary (`₱800 · Design · 2 days left · Status`) inside the `App & Account` cell alongside full-width action buttons—preventing any cut-off text or hidden buttons. Also auto-filled a 7-day end date when clicking quick presets on `/add`.
 
-| Before | After |
+| Before (375 px cut-off table) | After (375 px responsive table) |
 | --- | --- |
-| ![Before preset date fix](screenshots/fix-before.png) | ![After preset date fix](screenshots/fix-after.png) |
+| ![Before mobile dashboard fix 1](screenshots/dashboard-Phone-1_fix-before.png)<br>![Before mobile dashboard fix 2](screenshots/dashboard-Phone-2_fix-before.png) | ![After mobile dashboard fix 1](screenshots/dashboard-Phone-1_fix-after.png)<br>![After mobile dashboard fix 2](screenshots/dashboard-Phone-2_fix-after.png.png) |
 
 ## Reflection
 
