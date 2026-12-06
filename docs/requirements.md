@@ -34,7 +34,7 @@
 | --- | --- | --- | --- |
 | NFR-01 | No trial is lost when Flask or the database restarts. | Reliability | Must |
 | NFR-02 | One email is one account: logging two trials with the same email, in any capital letters, creates one user row. | Data integrity | Must |
-| NFR-03 | The database rejects a price of 0 or less and a status outside active, warned, canceled, charged and left, even if Flask is skipped. | Data integrity | Must |
+| NFR-03 | The database rejects a price of 0 or less and a status outside active, warned, canceled, and charged, even if Flask is skipped. | Data integrity | Must |
 | NFR-04 | The dashboard loads in under 2 seconds on 4G mobile data. | Performance | Should |
 | NFR-05 | Every screen scores 90 or higher in the accessibility check. | Accessibility | Must |
 | NFR-06 | Text is at least 16px and buttons are at least 44 x 44 px at 375 px width. | Accessibility | Must |
