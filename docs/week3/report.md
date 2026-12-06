@@ -42,7 +42,7 @@ Used by **Bea** to monitor all active and warned trials sorted by soonest expiry
 
 | Phone (375 px) | Laptop |
 | --- | --- |
-| ![Watchdog Dashboard on a phone (top)](screenshots/dashboard-Phone-1_fix-after.png)<br>![Watchdog Dashboard on a phone (bottom)](screenshots/dashboard-Phone-2_fix-after.png.png) | ![Watchdog Dashboard on a Desktop](screenshots/dashboard-Desktop.png) |
+| ![Watchdog Dashboard on a phone (top)](screenshots/dashboard-Phone-1_fix-after.png)<br>![Watchdog Dashboard on a phone (bottom)](screenshots/dashboard-Phone-2_fix-after.png) | ![Watchdog Dashboard on a Desktop](screenshots/dashboard-Desktop.png) |
 
 ## Design decisions
 
