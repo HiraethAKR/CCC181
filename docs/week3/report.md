@@ -79,7 +79,7 @@ Full notes: [docs/week3/usability-test.md](usability-test.md)
 
 | Before (375 px cut-off table) | After (375 px responsive table) |
 | --- | --- |
-| ![Before mobile dashboard fix 1](screenshots/dashboard-Phone-1_fix-before.png)<br>![Before mobile dashboard fix 2](screenshots/dashboard-Phone-2_fix-before.png) | ![After mobile dashboard fix 1](screenshots/dashboard-Phone-1_fix-after.png)<br>![After mobile dashboard fix 2](screenshots/dashboard-Phone-2_fix-after.png.png) |
+| ![Before mobile dashboard fix 1](screenshots/dashboard-Phone-1_fix-before.png)<br>![Before mobile dashboard fix 2](screenshots/dashboard-Phone-2_fix-before.png) | ![After mobile dashboard fix 1](screenshots/dashboard-Phone-1_fix-after.png)<br>![After mobile dashboard fix 2](screenshots/dashboard-Phone-2_fix-after.png) |
 
 ## Reflection
 
