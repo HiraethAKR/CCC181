@@ -16,14 +16,14 @@ Only requirements with **Stores data? = Yes**.
 | FR-06 | A watchdog can flag a trial as **warned**. | warned | trials.status |
 | FR-07 | A user can mark a trial as **canceled**, and it stays on record. | canceled | trials.status |
 | FR-08 | A watchdog can mark a trial as **charged**. | charged | trials.status |
-| FR-11 | A watchdog can permanently delete a **trial**. | trial | row deleted from trials |
+| FR-11 | A watchdog can permanently delete a **trial** that is still active or warned. | trial | row deleted from trials (Flask refuses canceled and charged) |
 | FR-12 | A watchdog can add, rename and switch off **categories**. | category, name, switched off | services.name, services.active |
 | FR-13 | A user can record how the trial would be paid (**payment method**). | payment method | trials.payment_method |
 
 Two rules I followed:
 
 - **There is no table for the dashboard queue.** It is every trial with status active or warned, sorted by `end_date`.
-- **Calculate if possible.** How many days left, how many trials are almost expiring, total at risk and total saved are all calculated through math.
+- **Calculate if possible.** Days left, how many trials expire sooner than this one, total at risk and total saved are all worked out when needed. None of them has a column.
 
 ## 2. Tables and columns
 
@@ -52,20 +52,22 @@ Columns I dropped from the earlier plan, because no requirement needs them:
 | services | active | boolean | NOT NULL, DEFAULT true | Switch a category off without deleting it (FR-12) |
 | trials | id | integer, generated | PRIMARY KEY | Replaces the Week 3 `number` |
 | trials | app_name | varchar(80) | NOT NULL | FR-01 |
-| trials | price | integer | NOT NULL, CHECK (price > 0) | Whole pesos. Rejects 0 and negatives (NFR-03) |
+| trials | price | numeric(10,2) | NOT NULL, CHECK (price > 0) | Pesos and centavos, such as 299.99. Exact, unlike float. Rejects 0 and negatives (NFR-03) |
 | trials | payment_method | varchar(10) | NOT NULL, DEFAULT 'other', CHECK (payment_method IN ('gcash','maya','card','other')) | FR-13. The default keeps older rows valid |
 | trials | end_date | date | NOT NULL | FR-01, FR-04. A real date, not text |
 | trials | status | varchar(20) | NOT NULL, DEFAULT 'active', CHECK (status IN ('active','warned','canceled','charged')) | FR-06, FR-07, FR-08 (NFR-03) |
 | trials | created_at | timestamptz | NOT NULL, DEFAULT now() | Set by the database. Breaks ties when two trials end on the same day |
 | trials | user_id | integer | NOT NULL, FOREIGN KEY → users(id), ON DELETE RESTRICT | Every trial belongs to an account email (FR-02) |
 | trials | service_id | integer | NOT NULL, FOREIGN KEY → services(id), ON DELETE RESTRICT | Every trial has a category (FR-01) |
+| trials | (user_id, app_name, end_date) | n/a | UNIQUE, named `uq_trials_user_app_end` | The same trial cannot be logged twice by a double submit |
 
 "End date cannot be in the past" is checked in Flask only. A CHECK constraint cannot compare against today's date in a useful way.
 
 ## 4. ERD
 
-![ERD](erd.png) 
-The single bar is the "one" side and the three-pronged end is the "many" side. Both relationships are 1 : N.
+![ERD](erd.png)
+
+Reading the lines: the single bar is the "one" side and the three-pronged end is the "many" side. Both relationships are 1 : N.
 
 Relationships, read aloud:
 
@@ -77,10 +79,10 @@ Relationships, read aloud:
 | Foreign key | Rule | Reason |
 | --- | --- | --- |
 | trials.user_id → users.id | RESTRICT | Deleting an account email that still has trials would erase them, and FR-09's total saved depends on canceled trials staying on record |
-| trials.service_id → services.id | RESTRICT | A category with trials cannot be deleted. Staff switch it off instead (FR-12) |
+| trials.service_id → services.id | RESTRICT | A category with trials cannot be deleted. The watchdog switches it off instead (FR-12) |
 
 ## 5. Normalization
 
 1. **One value per cell (1NF):** There are no lists in columns. (`payment_method` is one of four values per trial, and `email` is one address per user.)
 2. **Depends on the whole key (2NF):** Every table has a single-column primary key (`id`), so every other column depends on the whole key so no join table was needed.
-3. **No hidden copies (3NF):** An email is stored once in `users`, and a trial only keeps `user_id`. A category name is stored once in `services`. If someone changes their email, one row changes. If I rename a category, one row changes. 
+3. **No hidden copies (3NF):** An email is stored once in `users`, and a trial only keeps `user_id`. A category name is stored once in `services`. If someone changes their email, one row changes. If I rename a category, one row changes.

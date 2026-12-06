@@ -20,11 +20,11 @@
 | FR-08 ★ | A watchdog can mark a trial as charged when the money was already taken. | Must | **Yes** | Built (Week 3) |
 | FR-09 ★ | A watchdog can see total amount at risk and total amount saved from canceled trials. | Could | No (computed from FR-01 data) | Built (Week 3) |
 | FR-10 | A user can pick a quick preset (Canva, Spotify, Bible app) to fill in the form. | Should | No | Built (Week 3) |
-| FR-11 | A watchdog can permanently delete a trial that was logged by mistake. | Should | **Yes** | This week |
+| FR-11 | A watchdog can permanently delete a trial that was logged by mistake, as long as it is still active or warned. | Should | **Yes** | This week |
 | FR-12 | A watchdog can add, rename and switch off categories. | Should | **Yes** | This week |
 | FR-13 ★ | A user can record how the trial would be paid (GCash, Maya, card, other). | Must | **Yes** | This week |
 | FR-14 | A trial's status on Trial Watch updates within 10 seconds when the watchdog changes it. | Must | No | Built (Week 3) |
-| FR-15 | A user can get an in-app reminder 3 days and 1 day before a trial ends. | Should | **Yes** | Later |
+| FR-15 | A user can get an in-app reminder 3 days and 1 day before a trial ends. | Should | No (computed from end_date) | Later |
 
 ★ = specific to a free-trial tracker.
 
@@ -34,7 +34,7 @@
 | --- | --- | --- | --- |
 | NFR-01 | No trial is lost when Flask or the database restarts. | Reliability | Must |
 | NFR-02 | One email is one account: logging two trials with the same email, in any capital letters, creates one user row. | Data integrity | Must |
-| NFR-03 | The database rejects a price of 0 or less and a status outside active, warned, canceled, and charged, even if Flask is skipped. | Data integrity | Must |
+| NFR-03 | The database rejects a price of 0 or less, a payment method other than gcash, maya, card or other, and a status other than active, warned, canceled or charged, even if Flask is skipped. | Data integrity | Must |
 | NFR-04 | The dashboard loads in under 2 seconds on 4G mobile data. | Performance | Should |
 | NFR-05 | Every screen scores 90 or higher in the accessibility check. | Accessibility | Must |
 | NFR-06 | Text is at least 16px and buttons are at least 44 x 44 px at 375 px width. | Accessibility | Must |

@@ -16,7 +16,7 @@
 
 ### Scenario
 
-Lina is sitting at her store counter on a slow afternoon and downloads a new daily reading app. A bright "Start 7-Day Free Trial" screen pops up, and she taps straight through it to reach the content, assuming it will simply lock again after seven days. Remembering she got charged before, she opens **Expect The Unexpected** on her phone to log the trial in seconds. Later in the week, she checks **Trial Watch** to see in giant bold text how many days are left—and whether the household watchdog has flagged it as urgent—so she knows to cancel it before it touches her wallet.
+Lina is sitting at her store counter on a slow afternoon and downloads a new daily reading app. A bright "Start 7-Day Free Trial" screen pops up, and she taps straight through it to reach the content, assuming it will simply lock again after seven days. Remembering she got charged before, she opens **Expect The Unexpected** on her phone to log the trial in seconds. Later in the week, she checks **Trial Watch** to see in giant bold text how many days are left, so she knows to cancel it before it touches her wallet.
 
 ### Top tasks in the app
 
