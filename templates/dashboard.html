@@ -12,7 +12,7 @@
   <div class="d-flex flex-wrap gap-4">
     <div>
       <span class="text-body-secondary small d-block">Upcoming risk</span>
-      <strong class="fs-5">₱{{ total_at_risk }}</strong>
+      <strong class="fs-5">₱{{ "%.2f"|format(total_at_risk) }}</strong>
     </div>
     <div>
       <span class="text-body-secondary small d-block">Active trials watched</span>
@@ -20,7 +20,7 @@
     </div>
     <div>
       <span class="text-body-secondary small d-block">Saved from canceled</span>
-      <strong class="fs-5">₱{{ total_saved }}</strong>
+      <strong class="fs-5">₱{{ "%.2f"|format(total_saved) }}</strong>
     </div>
   </div>
 </div>
@@ -46,9 +46,9 @@
   </form>
 
   {% if next_active %}
-    <form method="post" action="{{ url_for('dashboard_action', trial_id=next_active.number, action='warn') }}">
+    <form method="post" action="{{ url_for('dashboard_action', trial_id=next_active.id, action='warn') }}">
       <button type="submit" class="btn btn-dark">
-        Warn next urgent (#{{ next_active.number }} {{ next_active.app_name }})
+        Warn next urgent (#{{ next_active.id }} {{ next_active.app_name }})
       </button>
     </form>
   {% endif %}
@@ -76,21 +76,21 @@
           {% set left = days_until(t.end_date) %}
           <tr>
             <td>
-              <a href="{{ url_for('trial_watch', trial_id=t.number) }}" class="fw-semibold text-dark">
-                #{{ t.number }}
+              <a href="{{ url_for('trial_watch', trial_id=t.id) }}" class="fw-semibold text-dark">
+                #{{ t.id }}
               </a>
             </td>
             <td class="text-break">
               <div class="fw-semibold">
-                <a href="{{ url_for('trial_watch', trial_id=t.number) }}" class="text-dark text-decoration-none">
+                <a href="{{ url_for('trial_watch', trial_id=t.id) }}" class="text-dark text-decoration-none">
                   {{ t.app_name }}
                 </a>
               </div>
-              <div class="small text-body-secondary">{{ t.account_email }}</div>
+              <div class="small text-body-secondary">{{ t.user.email }}</div>
 
               <!-- Compact summary shown only on mobile (<768px) so nothing is cut off -->
               <div class="d-md-none small mt-1">
-                <div><strong>₱{{ t.price }}</strong> · {{ names[t.service_id] }}</div>
+                <div><strong>₱{{ "%.2f"|format(t.price) }}</strong> · {{ t.service.name }}</div>
                 <div class="{% if left <= 3 %}text-danger fw-semibold{% else %}text-body-secondary{% endif %}">
                   {{ t.end_date }}
                   ({% if left < 0 %}Expired{% elif left == 0 %}Due today{% elif left == 1 %}1 day left{% else %}{{ left }} days left{% endif %})
@@ -104,8 +104,8 @@
                 </div>
               </div>
             </td>
-            <td class="d-none d-md-table-cell">{{ names[t.service_id] }}</td>
-            <td class="d-none d-md-table-cell">₱{{ t.price }}</td>
+            <td class="d-none d-md-table-cell">{{ t.service.name }}</td>
+            <td class="d-none d-md-table-cell">₱{{ "%.2f"|format(t.price) }}</td>
             <td class="d-none d-md-table-cell">
               <div>{{ t.end_date }}</div>
               <div class="small {% if left <= 3 %}text-danger fw-semibold{% else %}text-body-secondary{% endif %}">
@@ -130,23 +130,30 @@
             <td>
               <div class="d-flex flex-column flex-md-row flex-wrap gap-1">
                 {% if t.status == "active" %}
-                  <form method="post" action="{{ url_for('dashboard_action', trial_id=t.number, action='warn') }}">
+                  <form method="post" action="{{ url_for('dashboard_action', trial_id=t.id, action='warn') }}">
                     <button type="submit" class="btn btn-sm btn-outline-dark w-100"
-                            aria-label="Warn trial {{ t.number }} ({{ t.app_name }})">
+                            aria-label="Warn trial {{ t.id }} ({{ t.app_name }})">
                       Warn
                     </button>
                   </form>
                 {% endif %}
-                <form method="post" action="{{ url_for('dashboard_action', trial_id=t.number, action='cancel') }}">
+                <form method="post" action="{{ url_for('dashboard_action', trial_id=t.id, action='cancel') }}">
                   <button type="submit" class="btn btn-sm btn-success w-100"
-                          aria-label="Mark trial {{ t.number }} ({{ t.app_name }}) as canceled">
+                          aria-label="Mark trial {{ t.id }} ({{ t.app_name }}) as canceled">
                     Canceled
                   </button>
                 </form>
-                <form method="post" action="{{ url_for('dashboard_action', trial_id=t.number, action='charged') }}">
+                <form method="post" action="{{ url_for('dashboard_action', trial_id=t.id, action='charged') }}">
                   <button type="submit" class="btn btn-sm btn-outline-danger w-100"
-                          aria-label="Mark trial {{ t.number }} ({{ t.app_name }}) as charged">
+                          aria-label="Mark trial {{ t.id }} ({{ t.app_name }}) as charged">
                     Charged
+                  </button>
+                </form>
+                <form method="post" action="{{ url_for('delete_trial', trial_id=t.id) }}"
+                      data-confirm="Delete trial {{ t.id }} ({{ t.app_name }})? This cannot be undone.">
+                  <button type="submit" class="btn btn-sm btn-outline-dark w-100"
+                          aria-label="Delete trial {{ t.id }} ({{ t.app_name }})">
+                    Delete
                   </button>
                 </form>
               </div>
