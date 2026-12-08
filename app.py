@@ -55,6 +55,9 @@ def days_until(end_date):
 def all_services():
     return db.session.scalars(db.select(Service).order_by(Service.name)).all()
 
+def active_services():
+    stmt = db.select(Service).filter_by(active=True).order_by(Service.name)
+    return db.session.scalars(stmt).all()
 
 @app.template_filter("local")
 def local_time(value):
@@ -83,7 +86,7 @@ def index():
 # ---------------------------------------------------------------------------
 @app.get("/add")
 def add_form():
-    return render_template("add.html", services=all_services(),
+    return render_template("add.html", services=active_services(),
                            payment_methods=PAYMENT_METHODS, form={}, errors={})
 
 
@@ -105,7 +108,7 @@ def add_trial():
     if ("@" not in account_email or "." not in account_email.split("@")[-1]
             or len(account_email) > 120):
         errors["account_email"] = "Enter the valid email address tied to this trial."
-    if service is None:
+    if service is None or not service.active:
         errors["service_id"] = "Choose a category."
     if payment_method not in [value for value, _ in PAYMENT_METHODS]:
         errors["payment_method"] = "Choose how this trial will be paid."
@@ -133,7 +136,7 @@ def add_trial():
 
     if errors:
         flash("Please fix the highlighted fields.", "danger")
-        return render_template("add.html", services=all_services(),
+        return render_template("add.html", services=active_services(),
                                payment_methods=PAYMENT_METHODS,
                                form=form, errors=errors), 400
 
@@ -148,7 +151,7 @@ def add_trial():
     except IntegrityError:
         db.session.rollback()
         flash("You already logged this trial (same email, app and end date).", "danger")
-        return render_template("add.html", services=all_services(),
+        return render_template("add.html", services=active_services(),
                                payment_methods=PAYMENT_METHODS,
                                form=form, errors={}), 409
 
@@ -241,3 +244,59 @@ def delete_trial(trial_id):
     db.session.commit()
     flash(f"Trial #{trial_id} was deleted.", "warning")
     return redirect(url_for("dashboard"))
+
+# ---------------------------------------------------------------------------
+# Manage categories (FR-12)
+# ---------------------------------------------------------------------------
+@app.get("/dashboard/services")
+def services_list():
+    return render_template("services.html", services=all_services())
+
+
+@app.post("/dashboard/services")
+def service_create():
+    name = request.form.get("name", "").strip()
+    if not name or len(name) > 60:
+        flash("Enter a category name (up to 60 characters).", "danger")
+        return redirect(url_for("services_list"))
+    db.session.add(Service(name=name))
+    try:
+        db.session.commit()
+        flash(f'Category "{name}" added.', "success")
+    except IntegrityError:
+        db.session.rollback()
+        flash(f'A category named "{name}" already exists.', "danger")
+    return redirect(url_for("services_list"))
+
+
+@app.post("/dashboard/services/<int:service_id>/edit")
+def service_edit(service_id):
+    s = db.get_or_404(Service, service_id)
+    name = request.form.get("name", "").strip()
+    if not name or len(name) > 60:
+        flash("Enter a category name (up to 60 characters).", "danger")
+        return redirect(url_for("services_list"))
+    s.name = name
+    s.active = request.form.get("active") == "on"
+    try:
+        db.session.commit()
+        flash(f'Category "{s.name}" updated.', "success")
+    except IntegrityError:
+        db.session.rollback()
+        flash(f'A category named "{name}" already exists.', "danger")
+    return redirect(url_for("services_list"))
+
+
+@app.post("/dashboard/services/<int:service_id>/delete")
+def service_delete(service_id):
+    s = db.get_or_404(Service, service_id)
+    if s.trials:
+        flash(
+            f'"{s.name}" has trials, so it cannot be deleted. Switch it off instead.',
+            "danger",
+        )
+        return redirect(url_for("services_list"))
+    db.session.delete(s)
+    db.session.commit()
+    flash(f'Category "{s.name}" deleted.', "warning")
+    return redirect(url_for("services_list"))

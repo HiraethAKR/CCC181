@@ -11,7 +11,9 @@ from sqlalchemy import (
     String,
     UniqueConstraint,
     func,
+    true,
 )
+
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 db = SQLAlchemy()
@@ -27,13 +29,13 @@ class User(db.Model):
 
 
 class Service(db.Model):
-    """A category such as Streaming & Entertainment."""
+    """Categories"""
 
     __tablename__ = "services"
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(60), unique=True)
-    # `active` is added in the second migration (Part 9d), not here.
+    active: Mapped[bool] = mapped_column(default=True, server_default=true())
 
     trials: Mapped[list["Trial"]] = relationship(back_populates="service")
 
