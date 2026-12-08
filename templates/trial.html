@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Trial #{{ trial.number }} · Expect The Unexpected{% endblock %}
+{% block title %}Trial #{{ trial.id }} · Expect The Unexpected{% endblock %}
 
 {% block content %}
 <div class="row justify-content-center">
@@ -7,7 +7,7 @@
     <div class="card border">
       <div class="card-body p-4">
         <div class="text-body-secondary small mb-1">
-          Trial #{{ trial.number }} · {{ service.name }}
+          Trial #{{ trial.id }} · {{ service.name }}
         </div>
 
         <h1 class="h3 mb-3">{{ trial.app_name }}</h1>
@@ -25,12 +25,20 @@
             {% endif %}
           </div>
           <div class="mt-1">
-            Will charge <strong>₱{{ trial.price }}</strong> on <strong>{{ trial.end_date }}</strong>
+            Will charge <strong>₱{{ "%.2f"|format(trial.price) }}</strong> on <strong>{{ trial.end_date }}</strong>
           </div>
         </div>
 
         <p class="mb-3">
-          <strong>Account email:</strong> {{ trial.account_email }}
+          <strong>Account email:</strong> {{ trial.user.email }}
+        </p>
+
+        <p class="mb-3">
+          <strong>Paid through:</strong> {{ trial.payment_method|capitalize }}
+        </p>
+        
+        <p class="mb-3">
+          <strong>Logged:</strong> {{ trial.created_at|local }}
         </p>
 
         <div id="live-status" aria-live="polite" class="mb-4">
@@ -63,7 +71,7 @@
         </div>
 
         {% if trial.status in ("active", "warned") %}
-          <form id="cancel-form" method="post" action="{{ url_for('cancel_trial', trial_id=trial.number) }}" class="mb-2">
+          <form id="cancel-form" method="post" action="{{ url_for('cancel_trial', trial_id=trial.id) }}" class="mb-2">
             <button type="submit" class="btn btn-outline-danger w-100">
               Mark as Canceled
             </button>
@@ -81,7 +89,7 @@
 
 {% block scripts %}
 <script>
-  const statusUrl = "{{ url_for('trial_status', trial_id=trial.number) }}";
+  const statusUrl = "{{ url_for('trial_status', trial_id=trial.id) }}";
 
   const statusMeta = {
     active:   { label: "Active",               cls: "badge text-bg-secondary fs-6" },

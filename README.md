@@ -15,3 +15,7 @@ source .venv/bin/activate       # macOS/Linux
 # install packages and start the server
 pip install -r requirements.txt
 flask --app app run --debug
+
+## Documentation
+
+- [Requirements](docs/requirements.md): what the app must do, with IDs and priorities
