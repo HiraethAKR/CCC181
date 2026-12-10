@@ -7,10 +7,12 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    Index,
     Numeric,
     String,
     UniqueConstraint,
     func,
+    text,
     true,
 )
 
@@ -56,7 +58,9 @@ class Trial(db.Model):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT"), index=True
+    )
     service_id: Mapped[int] = mapped_column(
         ForeignKey("services.id", ondelete="RESTRICT")
     )
@@ -77,4 +81,12 @@ class Trial(db.Model):
         UniqueConstraint(
             "user_id", "app_name", "end_date", name="uq_trials_user_app_end"
         ),
+        Index(
+            "ix_trials_active_end",
+            "service_id",
+            "end_date",
+            "id",
+            postgresql_where=text("status = 'active'"),
+        ),
+        Index("ix_trials_created_at", "created_at"),
     )
