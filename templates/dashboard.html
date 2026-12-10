@@ -90,16 +90,15 @@
 
               <!-- Compact summary shown only on mobile (<768px) so nothing is cut off -->
               <div class="d-md-none small mt-1">
-                <div><strong>₱{{ "%.2f"|format(t.price) }}</strong> · {{ t.service }}</div>
-                <div class="{% if left <= 3 %}text-danger fw-semibold{% else %}text-body-secondary{% endif %}">
-                  {{ t.end_date }}
-                  ({% if left < 0 %}Expired{% elif left == 0 %}Due today{% elif left == 1 %}1 day left{% else %}{{ left }} days left{% endif %})
-                </div>
                 <div>
-                <strong>₱{{ "%.2f"|format(t.price) }}</strong> · {{ t.service }}
+                  <strong>₱{{ "%.2f"|format(t.price) }}</strong> · {{ t.service }}
                   {% if t.high_cost %}
                     <span class="badge text-bg-dark ms-1">High cost</span>
                   {% endif %}
+                </div>
+                <div class="{% if left <= 3 %}text-danger fw-semibold{% else %}text-body-secondary{% endif %}">
+                  {{ t.end_date }}
+                  ({% if left < 0 %}Expired{% elif left == 0 %}Due today{% elif left == 1 %}1 day left{% else %}{{ left }} days left{% endif %})
                 </div>
                 <div class="mt-1">
                   {% if t.status == "warned" %}
