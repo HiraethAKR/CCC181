@@ -19,6 +19,8 @@ from queries import (
     watch_list,
 )
 
+from api import api
+
 load_dotenv()
 
 app = Flask(__name__)
@@ -28,6 +30,7 @@ app.config["SQLALCHEMY_ECHO"] = os.environ.get("SQLALCHEMY_ECHO") == "1"
 
 db.init_app(app)
 migrate = Migrate(app, db)
+app.register_blueprint(api)
 
 PAYMENT_METHODS = [
     ("gcash", "GCash"),
