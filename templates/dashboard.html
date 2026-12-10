@@ -86,11 +86,11 @@
                   {{ t.app_name }}
                 </a>
               </div>
-              <div class="small text-body-secondary">{{ t.user.email }}</div>
+              <div class="small text-body-secondary">{{ t.email }}</div>
 
               <!-- Compact summary shown only on mobile (<768px) so nothing is cut off -->
               <div class="d-md-none small mt-1">
-                <div><strong>₱{{ "%.2f"|format(t.price) }}</strong> · {{ t.service.name }}</div>
+                <div><strong>₱{{ "%.2f"|format(t.price) }}</strong> · {{ t.service }}</div>
                 <div class="{% if left <= 3 %}text-danger fw-semibold{% else %}text-body-secondary{% endif %}">
                   {{ t.end_date }}
                   ({% if left < 0 %}Expired{% elif left == 0 %}Due today{% elif left == 1 %}1 day left{% else %}{{ left }} days left{% endif %})
@@ -104,7 +104,7 @@
                 </div>
               </div>
             </td>
-            <td class="d-none d-md-table-cell">{{ t.service.name }}</td>
+            <td class="d-none d-md-table-cell">{{ t.service }}</td>
             <td class="d-none d-md-table-cell">₱{{ "%.2f"|format(t.price) }}</td>
             <td class="d-none d-md-table-cell">
               <div>{{ t.end_date }}</div>

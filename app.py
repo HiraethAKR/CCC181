@@ -10,6 +10,8 @@ from sqlalchemy.exc import IntegrityError
 
 from models import Service, Trial, User, db
 
+from queries import watch_list
+
 load_dotenv()
 
 app = Flask(__name__)
@@ -165,18 +167,13 @@ def add_trial():
 @app.get("/dashboard")
 def dashboard():
     service_id = request.args.get("service_id", type=int)
-    stmt = (db.select(Trial)
-            .where(Trial.status.in_(["active", "warned"]))
-            .order_by(Trial.end_date, Trial.id))
-    if service_id:
-        stmt = stmt.where(Trial.service_id == service_id)
-    queue = db.session.scalars(stmt).all()
+    queue = watch_list(service_id)
 
-    total_at_risk = sum(t.price for t in queue)
+    total_at_risk = sum(t["price"] for t in queue)
     total_saved = db.session.scalar(
         db.select(func.coalesce(func.sum(Trial.price), 0))
         .where(Trial.status == "canceled"))
-    next_active = next((t for t in queue if t.status == "active"), None)
+    next_active = next((t for t in queue if t["status"] == "active"), None)
 
     return render_template(
         "dashboard.html",
