@@ -20,6 +20,21 @@ WATCH_LIST = text("""
     ORDER BY t.end_date, t.id
 """)
 
+POSITION = text("""
+    WITH line AS (
+        SELECT id,
+               ROW_NUMBER() OVER (PARTITION BY service_id ORDER BY end_date, id) AS position,
+               COUNT(*)     OVER (PARTITION BY service_id)                       AS in_line
+        FROM trials
+        WHERE status IN ('active', 'warned')
+    )
+    SELECT position, in_line FROM line WHERE id = :trial_id
+""")
+
+def queue_position(trial_id):
+    """Return (position, in_line) for an active or warned trial, else (None, None)."""
+    row = db.session.execute(POSITION, {"trial_id": trial_id}).first()
+    return (row.position, row.in_line) if row else (None, None)
 
 def watch_list(service_id=None):
     return db.session.execute(WATCH_LIST, {"service_id": service_id}).mappings().all()

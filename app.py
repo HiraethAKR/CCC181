@@ -5,12 +5,12 @@ from decimal import Decimal, InvalidOperation
 from dotenv import load_dotenv
 from flask import Flask, abort, flash, redirect, render_template, request, url_for
 from flask_migrate import Migrate
-from sqlalchemy import and_, func, or_
+from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 
 from models import Service, Trial, User, db
 
-from queries import watch_list
+from queries import queue_position, watch_list
 
 load_dotenv()
 
@@ -65,17 +65,6 @@ def active_services():
 def local_time(value):
     """Show a database time in Philippine time, e.g. Dec 07, 08:01 AM."""
     return value.astimezone(PH_TIME).strftime("%b %d, %I:%M %p") if value else ""
-
-
-def trials_sooner(t):
-    """Count active or warned trials that end before t (ties go to the lower id)."""
-    stmt = (db.select(func.count())
-            .select_from(Trial)
-            .where(Trial.status.in_(["active", "warned"]),
-                   Trial.id != t.id,
-                   or_(Trial.end_date < t.end_date,
-                       and_(Trial.end_date == t.end_date, Trial.id < t.id))))
-    return db.session.scalar(stmt)
 
 
 @app.route("/")
@@ -186,20 +175,19 @@ def dashboard():
         days_until=days_until,
     )
 
-
 @app.get("/trial/<int:trial_id>")
 def trial_watch(trial_id):
     t = db.get_or_404(Trial, trial_id)
+    position, in_line = queue_position(t.id)
     return render_template("trial.html", trial=t, service=t.service,
-                           ahead=trials_sooner(t),
+                           position=position, in_line=in_line,
                            days_left=days_until(t.end_date))
-
 
 @app.get("/trial/<int:trial_id>/status.json")
 def trial_status(trial_id):
     t = db.get_or_404(Trial, trial_id)
-    return {"status": t.status, "ahead": trials_sooner(t)}
-
+    position, in_line = queue_position(t.id)
+    return {"status": t.status, "position": position, "in_line": in_line}
 
 # ---------------------------------------------------------------------------
 # Update and delete. Every route that changes data is a POST.
