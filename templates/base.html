@@ -35,11 +35,11 @@
             <a class="nav-link {% if request.endpoint == 'services_list' %}active fw-semibold{% endif %}"
                {% if request.endpoint == 'services_list' %}aria-current="page"{% endif %}
                href="{{ url_for('services_list') }}">Categories</a>
+          </li>
           <li class="nav-item">
             <a class="nav-link {% if request.endpoint == 'dashboard_reports' %}active fw-semibold{% endif %}"
                {% if request.endpoint == 'dashboard_reports' %}aria-current="page"{% endif %}
                href="{{ url_for('dashboard_reports') }}">Reports</a>
-          </li>
           </li>
         </ul>
       </div>
