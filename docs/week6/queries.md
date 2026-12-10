@@ -19,8 +19,8 @@ ORDER BY t.end_date, t.id
 
 | | SELECT statements for one `/dashboard` load | Rows on dashboard |
 | --- | --- | --- |
-| Before (ORM, lazy loads) | <your number> | <N> |
-| After (one JOIN) | <your number> | <N> |
+| Before (ORM, lazy loads) | 7 | 4 |
+| After (one JOIN) | 3 | 4 |
 
 ### Row-count check
 
