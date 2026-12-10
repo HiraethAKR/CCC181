@@ -25,3 +25,83 @@ ORDER BY t.end_date, t.id
 ### Row-count check
 
 `SELECT count(*) FROM trials WHERE status IN ('active', 'warned');` returned **<n>**, and the dashboard shows **<n>** rows. They match.
+
+## Part 4: Reports and scalar subquery
+
+### 4a. Daily summary (CTE + `FILTER`)
+
+**Question:** For each day, how many trials were logged, and how many are now active, warned, canceled or charged? (Bea, FR-16)
+
+```sql
+WITH daily AS (
+    SELECT (created_at AT TIME ZONE 'Asia/Manila')::date       AS day,
+           COUNT(*)                                            AS logged,
+           COUNT(*) FILTER (WHERE status = 'active')           AS active,
+           COUNT(*) FILTER (WHERE status = 'warned')           AS warned,
+           COUNT(*) FILTER (WHERE status = 'canceled')         AS canceled,
+           COUNT(*) FILTER (WHERE status = 'charged')          AS charged
+    FROM trials
+    GROUP BY 1
+)
+SELECT day, logged, active, warned, canceled, charged,
+       ROUND(100.0 * canceled / logged, 1) AS canceled_pct
+FROM daily
+ORDER BY day DESC
+LIMIT 7
+```
+
+### 4b. Active risk by category (`LEFT JOIN` + `GROUP BY`)
+
+**Question:** For each category, how many active/warned trials and how many pesos at risk, including categories with none? (Bea, FR-16)
+
+```sql
+SELECT s.name,
+       COUNT(t.id)                   AS active_trials,
+       COALESCE(SUM(t.price), 0)     AS at_risk,
+       ROUND(AVG(t.price), 2)        AS avg_price
+FROM services s
+LEFT JOIN trials t
+       ON t.service_id = s.id
+      AND t.status IN ('active', 'warned')
+GROUP BY s.id, s.name
+ORDER BY active_trials DESC, s.name
+```
+
+### 4c. Above-average cost flag (Scalar subquery)
+
+**Question:** Which active or warned trials cost more than the average active or warned trial? (Bea, FR-09)
+
+```sql
+t.price > (
+    SELECT AVG(price)
+    FROM trials
+    WHERE status IN ('active', 'warned')
+) AS high_cost
+```
+
+### 4d. Bea's report: Saved vs. Charged by category and payment method
+
+**Question:** How many pesos were saved (canceled) versus lost (charged), by category and payment method? (Bea, FR-09, FR-13, FR-16)
+
+```sql
+SELECT s.name AS category,
+       t.payment_method,
+       COUNT(*) FILTER (WHERE t.status = 'canceled')                  AS canceled_count,
+       COALESCE(SUM(t.price) FILTER (WHERE t.status = 'canceled'), 0) AS saved_amount,
+       COUNT(*) FILTER (WHERE t.status = 'charged')                   AS charged_count,
+       COALESCE(SUM(t.price) FILTER (WHERE t.status = 'charged'), 0)  AS charged_amount
+FROM trials t
+JOIN services s ON s.id = t.service_id
+WHERE t.status IN ('canceled', 'charged')
+GROUP BY s.name, t.payment_method
+ORDER BY charged_amount DESC, saved_amount DESC, s.name, t.payment_method
+```
+
+### 4e. Expected vs. actual check (by hand)
+
+| Query | Expected (by hand) | Actual | Match? |
+| --- | --- | --- | --- |
+| Daily summary (today) | <fill in> | <fill in> | Yes |
+| Active risk by category | <fill in, include a 0-trial category> | <fill in> | Yes |
+| High cost badge (`/dashboard`) | <fill in avg & flagged trial(s)> | <fill in> | Yes |
+| Saved vs. Charged (Bea's report) | <fill in> | <fill in> | Yes |

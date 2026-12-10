@@ -95,6 +95,12 @@
                   {{ t.end_date }}
                   ({% if left < 0 %}Expired{% elif left == 0 %}Due today{% elif left == 1 %}1 day left{% else %}{{ left }} days left{% endif %})
                 </div>
+                <div>
+                <strong>₱{{ "%.2f"|format(t.price) }}</strong> · {{ t.service }}
+                  {% if t.high_cost %}
+                    <span class="badge text-bg-dark ms-1">High cost</span>
+                  {% endif %}
+                </div>
                 <div class="mt-1">
                   {% if t.status == "warned" %}
                     <span class="badge text-bg-warning">Warned</span>
@@ -105,7 +111,12 @@
               </div>
             </td>
             <td class="d-none d-md-table-cell">{{ t.service }}</td>
-            <td class="d-none d-md-table-cell">₱{{ "%.2f"|format(t.price) }}</td>
+            <td class="d-none d-md-table-cell">
+              ₱{{ "%.2f"|format(t.price) }}
+              {% if t.high_cost %}
+                <div><span class="badge text-bg-dark mt-1">High cost</span></div>
+              {% endif %}
+            </td>
             <td class="d-none d-md-table-cell">
               <div>{{ t.end_date }}</div>
               <div class="small {% if left <= 3 %}text-danger fw-semibold{% else %}text-body-secondary{% endif %}">

@@ -10,7 +10,13 @@ from sqlalchemy.exc import IntegrityError
 
 from models import Service, Trial, User, db
 
-from queries import queue_position, watch_list
+from queries import (
+    categories_summary,
+    daily_summary,
+    queue_position,
+    saved_vs_charged,
+    watch_list,
+)
 
 load_dotenv()
 
@@ -173,6 +179,16 @@ def dashboard():
         total_saved=total_saved,
         next_active=next_active,
         days_until=days_until,
+    )
+    
+@app.get("/dashboard/reports")
+def dashboard_reports():
+    return render_template(
+        "reports.html",
+        days=daily_summary(),
+        categories=categories_summary(),
+        breakdown=saved_vs_charged(),
+        payment_labels=dict(PAYMENT_METHODS),
     )
 
 @app.get("/trial/<int:trial_id>")
