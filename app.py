@@ -15,6 +15,7 @@ from queries import (
     daily_summary,
     queue_position,
     saved_vs_charged,
+    warn_next as warn_next_trial,
     watch_list,
 )
 
@@ -168,7 +169,6 @@ def dashboard():
     total_saved = db.session.scalar(
         db.select(func.coalesce(func.sum(Trial.price), 0))
         .where(Trial.status == "canceled"))
-    next_active = next((t for t in queue if t["status"] == "active"), None)
 
     return render_template(
         "dashboard.html",
@@ -177,7 +177,6 @@ def dashboard():
         selected=service_id,
         total_at_risk=total_at_risk,
         total_saved=total_saved,
-        next_active=next_active,
         days_until=days_until,
     )
     
@@ -204,10 +203,20 @@ def trial_status(trial_id):
     t = db.get_or_404(Trial, trial_id)
     position, in_line = queue_position(t.id)
     return {"status": t.status, "position": position, "in_line": in_line}
-
+    
 # ---------------------------------------------------------------------------
 # Update and delete. Every route that changes data is a POST.
 # ---------------------------------------------------------------------------
+@app.post("/dashboard/warn-next")
+def warn_next():
+    service_id = request.form.get("service_id", type=int)
+    t = warn_next_trial(service_id) if service_id else None
+    if t is None:
+        flash("No active trials left to warn in that category.", "info")
+    else:
+        flash(f"Trial #{t.id} ({t.app_name}) marked warned.", "info")
+    return redirect(url_for("dashboard", service_id=service_id))
+
 @app.post("/dashboard/trials/<int:trial_id>/<action>")
 def dashboard_action(trial_id, action):
     new_status = {

@@ -45,14 +45,25 @@
     {% endif %}
   </form>
 
-  {% if next_active %}
-    <form method="post" action="{{ url_for('dashboard_action', trial_id=next_active.id, action='warn') }}">
-      <button type="submit" class="btn btn-dark">
-        Warn next urgent (#{{ next_active.id }} {{ next_active.app_name }})
-      </button>
+{% if selected %}
+    <form method="post" action="{{ url_for('warn_next') }}">
+      <input type="hidden" name="service_id" value="{{ selected }}">
+      <button type="submit" class="btn btn-dark">Warn next urgent</button>
     </form>
+  {% else %}
+    <div class="d-flex flex-wrap gap-2">
+      {% for s in services %}
+        {% if s.active %}
+          <form method="post" action="{{ url_for('warn_next') }}">
+            <input type="hidden" name="service_id" value="{{ s.id }}">
+            <button type="submit" class="btn btn-dark btn-sm">
+              Warn next: {{ s.name }}
+            </button>
+          </form>
+        {% endif %}
+      {% endfor %}
+    </div>
   {% endif %}
-</div>
 
 {% if queue %}
   <div class="table-responsive">

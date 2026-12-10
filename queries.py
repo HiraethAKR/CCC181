@@ -1,7 +1,7 @@
 """SQL queries for Expect The Unexpected, written with text() and named parameters."""
 from sqlalchemy import text
 
-from models import db
+from models import Trial, db
 
 WATCH_LIST = text("""
     SELECT t.id,
@@ -102,3 +102,21 @@ def categories_summary():
 
 def saved_vs_charged():
     return db.session.execute(SAVED_VS_CHARGED).mappings().all()
+
+def warn_next(service_id):
+    """Warn the soonest-ending active trial in a category.
+    Two watchdogs pressing it at the same moment never get the same trial.
+    """
+    stmt = (
+        db.select(Trial)
+        .filter_by(service_id=service_id, status="active")
+        .order_by(Trial.end_date, Trial.id)
+        .limit(1)
+        .with_for_update(skip_locked=True)
+    )
+    t = db.session.scalars(stmt).first()
+    if t is None:
+        return None
+    t.status = "warned"
+    db.session.commit()
+    return t
