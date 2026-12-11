@@ -8,7 +8,7 @@
 - **Student ID:** 2024-1714
 - **Section:** CS3B
 - **Date:** 2026-12-11
-- **Pull Request:** <paste PR URL after opening PR>
+- **Pull Request:** https://github.com/HiraethAKR/CCC181/pull/7
 
 ## Plan
 
