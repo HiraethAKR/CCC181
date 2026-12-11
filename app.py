@@ -5,10 +5,21 @@ from decimal import Decimal, InvalidOperation
 from dotenv import load_dotenv
 from flask import Flask, abort, flash, redirect, render_template, request, url_for
 from flask_migrate import Migrate
-from sqlalchemy import and_, func, or_
+from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 
 from models import Service, Trial, User, db
+
+from queries import (
+    categories_summary,
+    daily_summary,
+    queue_position,
+    saved_vs_charged,
+    warn_next as warn_next_trial,
+    watch_list,
+)
+
+from api import api
 
 load_dotenv()
 
@@ -19,6 +30,7 @@ app.config["SQLALCHEMY_ECHO"] = os.environ.get("SQLALCHEMY_ECHO") == "1"
 
 db.init_app(app)
 migrate = Migrate(app, db)
+app.register_blueprint(api)
 
 PAYMENT_METHODS = [
     ("gcash", "GCash"),
@@ -63,17 +75,6 @@ def active_services():
 def local_time(value):
     """Show a database time in Philippine time, e.g. Dec 07, 08:01 AM."""
     return value.astimezone(PH_TIME).strftime("%b %d, %I:%M %p") if value else ""
-
-
-def trials_sooner(t):
-    """Count active or warned trials that end before t (ties go to the lower id)."""
-    stmt = (db.select(func.count())
-            .select_from(Trial)
-            .where(Trial.status.in_(["active", "warned"]),
-                   Trial.id != t.id,
-                   or_(Trial.end_date < t.end_date,
-                       and_(Trial.end_date == t.end_date, Trial.id < t.id))))
-    return db.session.scalar(stmt)
 
 
 @app.route("/")
@@ -165,18 +166,12 @@ def add_trial():
 @app.get("/dashboard")
 def dashboard():
     service_id = request.args.get("service_id", type=int)
-    stmt = (db.select(Trial)
-            .where(Trial.status.in_(["active", "warned"]))
-            .order_by(Trial.end_date, Trial.id))
-    if service_id:
-        stmt = stmt.where(Trial.service_id == service_id)
-    queue = db.session.scalars(stmt).all()
+    queue = watch_list(service_id)
 
-    total_at_risk = sum(t.price for t in queue)
+    total_at_risk = sum(t["price"] for t in queue)
     total_saved = db.session.scalar(
         db.select(func.coalesce(func.sum(Trial.price), 0))
         .where(Trial.status == "canceled"))
-    next_active = next((t for t in queue if t.status == "active"), None)
 
     return render_template(
         "dashboard.html",
@@ -185,28 +180,46 @@ def dashboard():
         selected=service_id,
         total_at_risk=total_at_risk,
         total_saved=total_saved,
-        next_active=next_active,
         days_until=days_until,
     )
-
+    
+@app.get("/dashboard/reports")
+def dashboard_reports():
+    return render_template(
+        "reports.html",
+        days=daily_summary(),
+        categories=categories_summary(),
+        breakdown=saved_vs_charged(),
+        payment_labels=dict(PAYMENT_METHODS),
+    )
 
 @app.get("/trial/<int:trial_id>")
 def trial_watch(trial_id):
     t = db.get_or_404(Trial, trial_id)
+    position, in_line = queue_position(t.id)
     return render_template("trial.html", trial=t, service=t.service,
-                           ahead=trials_sooner(t),
+                           position=position, in_line=in_line,
                            days_left=days_until(t.end_date))
-
 
 @app.get("/trial/<int:trial_id>/status.json")
 def trial_status(trial_id):
     t = db.get_or_404(Trial, trial_id)
-    return {"status": t.status, "ahead": trials_sooner(t)}
-
-
+    position, in_line = queue_position(t.id)
+    return {"status": t.status, "position": position, "in_line": in_line}
+    
 # ---------------------------------------------------------------------------
 # Update and delete. Every route that changes data is a POST.
 # ---------------------------------------------------------------------------
+@app.post("/dashboard/warn-next")
+def warn_next():
+    service_id = request.form.get("service_id", type=int)
+    t = warn_next_trial(service_id) if service_id else None
+    if t is None:
+        flash("No active trials left to warn in that category.", "info")
+    else:
+        flash(f"Trial #{t.id} ({t.app_name}) marked warned.", "info")
+    return redirect(url_for("dashboard", service_id=service_id))
+
 @app.post("/dashboard/trials/<int:trial_id>/<action>")
 def dashboard_action(trial_id, action):
     new_status = {

@@ -26,4 +26,5 @@ flask --app app run --debug
 ## Documentation
 
 - [Requirements](docs/requirements.md) — functional and non-functional requirements with IDs and priorities
+- [REST API Reference](docs/api.md) — `/api/v1` endpoints, request/response examples, and error format
 - [Week 4 Report](docs/week4/report.md) — schema, migrations, validation, and persistence proof

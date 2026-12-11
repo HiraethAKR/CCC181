@@ -25,6 +25,8 @@
 | FR-13 ★ | A user can record how the trial would be paid (GCash, Maya, card, other). | Must | **Yes** | Built (Week 4) |
 | FR-14 | A trial's status on Trial Watch updates within 10 seconds when the watchdog changes it. | Must | No | Built (Week 3) |
 | FR-15 | A user can get an in-app reminder 3 days and 1 day before a trial ends. | Should | No (computed from end_date) | Later |
+| FR-16 | A watchdog can see a daily summary, a per-category summary, and a saved-versus-charged report by category and payment method. | Should | No (computed from FR-01 data) | Built (Week 6) |
+| FR-17 | Other programs can log, read, change status of and delete trials through a documented JSON API. | Should | **Yes** | Built (Week 6) |
 
 ★ = specific to a free-trial tracker.
 

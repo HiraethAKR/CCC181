@@ -1,0 +1,610 @@
+{
+  "info": {
+    "_postman_id": "a7b4c2d1-9e8f-4a1b-8c3d-1f2e3a4b5c6d",
+    "name": "Expect The Unexpected API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://127.0.0.1:5000" },
+    { "key": "run_id", "value": "" },
+    { "key": "future_date", "value": "" },
+    { "key": "test_service_id", "value": "" },
+    { "key": "test_service_name", "value": "" },
+    { "key": "trial_id", "value": "" },
+    { "key": "delete_trial_id", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. List active categories (200)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('run_id', String(Date.now()));",
+              "const d = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);",
+              "pm.collectionVariables.set('future_date', d.toISOString().slice(0, 10));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('returns array of active categories', () => {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body).to.be.an('array').and.not.be.empty;",
+              "  pm.expect(body[0]).to.have.keys(['id', 'name', 'active']);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/v1/services"
+      }
+    },
+    {
+      "name": "2. Services wrong method (405)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 405', () => pm.response.to.have.status(405));",
+              "pm.test('returns JSON error shape', () => {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.status).to.eql(405);",
+              "  pm.expect(body).to.have.property('title');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{base_url}}/api/v1/services"
+      }
+    },
+    {
+      "name": "3. Create category (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 201', () => pm.response.to.have.status(201));",
+              "pm.test('has Location header', () => pm.response.to.have.header('Location'));",
+              "pm.test('returns new active category', () => {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.active).to.eql(true);",
+              "  pm.collectionVariables.set('test_service_id', body.id);",
+              "  pm.collectionVariables.set('test_service_name', body.name);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\": \"Postman Cat {{run_id}}\"}"
+        },
+        "url": "{{base_url}}/api/v1/services"
+      }
+    },
+    {
+      "name": "4. Create category duplicate (409)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 409', () => pm.response.to.have.status(409));",
+              "pm.test('returns conflict title', () => {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.status).to.eql(409);",
+              "  pm.expect(body.title).to.include('already exists');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\": \"{{test_service_name}}\"}"
+        },
+        "url": "{{base_url}}/api/v1/services"
+      }
+    },
+    {
+      "name": "5. Create category invalid (422)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 422', () => pm.response.to.have.status(422));",
+              "pm.test('names bad field', () => {",
+              "  pm.expect(pm.response.json().errors).to.have.property('name');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\": \"\"}"
+        },
+        "url": "{{base_url}}/api/v1/services"
+      }
+    },
+    {
+      "name": "6. Rename category (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('name updated', () => {",
+              "  pm.expect(pm.response.json().name).to.include('Renamed');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\": \"Renamed Cat {{run_id}}\"}"
+        },
+        "url": "{{base_url}}/api/v1/services/{{test_service_id}}"
+      }
+    },
+    {
+      "name": "7. Patch missing category (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 404', () => pm.response.to.have.status(404));",
+              "pm.test('returns JSON 404', () => {",
+              "  pm.expect(pm.response.json().status).to.eql(404);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"active\": false}"
+        },
+        "url": "{{base_url}}/api/v1/services/999999"
+      }
+    },
+    {
+      "name": "8. Create trial (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 201', () => pm.response.to.have.status(201));",
+              "pm.test('has Location header', () => pm.response.to.have.header('Location'));",
+              "pm.test('returns active trial with position 1', () => {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.status).to.eql('active');",
+              "  pm.expect(body.position).to.eql(1);",
+              "  pm.expect(body.in_line).to.eql(1);",
+              "  pm.collectionVariables.set('trial_id', body.id);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"app_name\": \"Canva Test {{run_id}}\", \"email\": \"bea@school.edu\", \"service_id\": {{test_service_id}}, \"payment_method\": \"gcash\", \"price\": 800, \"end_date\": \"{{future_date}}\"}"
+        },
+        "url": "{{base_url}}/api/v1/trials"
+      }
+    },
+    {
+      "name": "9. Create trial invalid fields (422)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 422', () => pm.response.to.have.status(422));",
+              "pm.test('names invalid fields', () => {",
+              "  const errors = pm.response.json().errors;",
+              "  pm.expect(errors).to.have.property('email');",
+              "  pm.expect(errors).to.have.property('price');",
+              "  pm.expect(errors).to.have.property('end_date');",
+              "  pm.expect(errors).to.have.property('payment_method');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"app_name\": \"\", \"email\": \"not-an-email\", \"service_id\": 999999, \"payment_method\": \"cash\", \"price\": -10, \"end_date\": \"2020-01-01\"}"
+        },
+        "url": "{{base_url}}/api/v1/trials"
+      }
+    },
+    {
+      "name": "10. Create trial non-JSON body (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 400', () => pm.response.to.have.status(400));",
+              "pm.test('returns JSON 400', () => {",
+              "  pm.expect(pm.response.json().status).to.eql(400);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "text/plain" }],
+        "body": {
+          "mode": "raw",
+          "raw": "not json at all"
+        },
+        "url": "{{base_url}}/api/v1/trials"
+      }
+    },
+    {
+      "name": "11. List active trials paged (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('returns paged items for test category', () => {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.items).to.be.an('array').with.lengthOf(1);",
+              "  pm.expect(body.total).to.eql(1);",
+              "  pm.expect(body.limit).to.eql(10);",
+              "  pm.expect(body.offset).to.eql(0);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/v1/trials?status=active&service_id={{test_service_id}}&limit=10&offset=0"
+      }
+    },
+    {
+      "name": "12. List trials unknown status (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 400', () => pm.response.to.have.status(400));",
+              "pm.test('returns unknown status error', () => {",
+              "  pm.expect(pm.response.json().title).to.include('Unknown status');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/v1/trials?status=nope"
+      }
+    },
+    {
+      "name": "13. Get one trial (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('returns matching trial with email and position', () => {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.id).to.eql(pm.collectionVariables.get('trial_id'));",
+              "  pm.expect(body.email).to.eql('bea@school.edu');",
+              "  pm.expect(body.position).to.eql(1);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/v1/trials/{{trial_id}}"
+      }
+    },
+    {
+      "name": "14. Get missing trial (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 404', () => pm.response.to.have.status(404));",
+              "pm.test('returns JSON 404', () => {",
+              "  pm.expect(pm.response.json().status).to.eql(404);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/v1/trials/999999"
+      }
+    },
+    {
+      "name": "15. Warn next in category (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('marks trial as warned', () => {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.id).to.eql(pm.collectionVariables.get('trial_id'));",
+              "  pm.expect(body.status).to.eql('warned');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{base_url}}/api/v1/services/{{test_service_id}}/warn-next"
+      }
+    },
+    {
+      "name": "16. Warn next when none active (409)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 409', () => pm.response.to.have.status(409));",
+              "pm.test('returns conflict title', () => {",
+              "  pm.expect(pm.response.json().status).to.eql(409);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{base_url}}/api/v1/services/{{test_service_id}}/warn-next"
+      }
+    },
+    {
+      "name": "17. Cancel trial via PATCH (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('status is canceled and position is null', () => {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.status).to.eql('canceled');",
+              "  pm.expect(body.position).to.eql(null);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"status\": \"canceled\"}"
+        },
+        "url": "{{base_url}}/api/v1/trials/{{trial_id}}"
+      }
+    },
+    {
+      "name": "18. Illegal status change canceled -> active (409)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 409', () => pm.response.to.have.status(409));",
+              "pm.test('explains disallowed transition', () => {",
+              "  pm.expect(pm.response.json().title).to.include('Cannot go from canceled to active');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"status\": \"active\"}"
+        },
+        "url": "{{base_url}}/api/v1/trials/{{trial_id}}"
+      }
+    },
+    {
+      "name": "19. Delete canceled trial blocked (409)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 409', () => pm.response.to.have.status(409));",
+              "pm.test('protects canceled record', () => {",
+              "  pm.expect(pm.response.json().title).to.include('stays on record');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{base_url}}/api/v1/trials/{{trial_id}}"
+      }
+    },
+    {
+      "name": "20. Create mistaken active trial to delete (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 201', () => pm.response.to.have.status(201));",
+              "pm.test('saves delete_trial_id', () => {",
+              "  pm.collectionVariables.set('delete_trial_id', pm.response.json().id);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"app_name\": \"Mistake Trial {{run_id}}\", \"email\": \"lina@home.ph\", \"service_id\": {{test_service_id}}, \"payment_method\": \"maya\", \"price\": 149, \"end_date\": \"{{future_date}}\"}"
+        },
+        "url": "{{base_url}}/api/v1/trials"
+      }
+    },
+    {
+      "name": "21. Delete mistaken active trial (204)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 204', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{base_url}}/api/v1/trials/{{delete_trial_id}}"
+      }
+    },
+    {
+      "name": "22. Delete already-deleted trial (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 404', () => pm.response.to.have.status(404));",
+              "pm.test('returns JSON 404', () => {",
+              "  pm.expect(pm.response.json().status).to.eql(404);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{base_url}}/api/v1/trials/{{delete_trial_id}}"
+      }
+    },
+    {
+      "name": "23. Cleanup: switch off test category (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('category is switched off', () => {",
+              "  pm.expect(pm.response.json().active).to.eql(false);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"active\": false}"
+        },
+        "url": "{{base_url}}/api/v1/services/{{test_service_id}}"
+      }
+    }
+  ]
+}

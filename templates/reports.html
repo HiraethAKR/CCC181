@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Reports · Expect The Unexpected{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <h1 class="h3 mb-0">Watchdog Reports</h1>
+  <a href="{{ url_for('dashboard') }}" class="btn btn-outline-dark">Back to Watchdog</a>
+</div>
+
+<!-- 1. Daily summary (CTE + FILTER) -->
+<section class="mb-5">
+  <h2 class="h5 mb-2">Daily Summary (Last 7 Days)</h2>
+  {% if days %}
+    <div class="table-responsive">
+      <table class="table table-bordered align-middle mb-0">
+        <caption class="caption-top">
+          Trials logged per day in Philippine time, broken down by current status.
+        </caption>
+        <thead class="table-light">
+          <tr>
+            <th scope="col">Day</th>
+            <th scope="col">Logged</th>
+            <th scope="col">Active</th>
+            <th scope="col">Warned</th>
+            <th scope="col">Canceled</th>
+            <th scope="col">Charged</th>
+            <th scope="col">Canceled %</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for d in days %}
+            <tr>
+              <td>{{ d.day }}</td>
+              <td>{{ d.logged }}</td>
+              <td>{{ d.active }}</td>
+              <td>{{ d.warned }}</td>
+              <td>{{ d.canceled }}</td>
+              <td>{{ d.charged }}</td>
+              <td>{{ d.canceled_pct }}%</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="border rounded p-3 text-body-secondary">
+      No trials logged yet. Log a trial to see daily totals.
+    </div>
+  {% endif %}
+</section>
+
+<!-- 2. By category (LEFT JOIN) -->
+<section class="mb-5">
+  <h2 class="h5 mb-2">Active Risk by Category</h2>
+  {% if categories %}
+    <div class="table-responsive">
+      <table class="table table-bordered align-middle mb-0">
+        <caption class="caption-top">
+          Every category, including ones with zero active or warned trials.
+        </caption>
+        <thead class="table-light">
+          <tr>
+            <th scope="col">Category</th>
+            <th scope="col">Active / Warned</th>
+            <th scope="col">Total at Risk</th>
+            <th scope="col">Average Price</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in categories %}
+            <tr>
+              <td>{{ c.name }}</td>
+              <td>{{ c.active_trials }}</td>
+              <td>₱{{ "%.2f"|format(c.at_risk) }}</td>
+              <td>
+                {% if c.avg_price is not none %}
+                  ₱{{ "%.2f"|format(c.avg_price) }}
+                {% else %}
+                  —
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="border rounded p-3 text-body-secondary">
+      No categories found yet.
+    </div>
+  {% endif %}
+</section>
+
+<!-- 3. Bea's report: Saved vs. Charged by category and payment method -->
+<section class="mb-4">
+  <h2 class="h5 mb-2">Saved vs. Charged by Category &amp; Payment Method</h2>
+  {% if breakdown %}
+    <div class="table-responsive">
+      <table class="table table-bordered align-middle mb-0">
+        <caption class="caption-top">
+          Closed trials (canceled vs. charged) grouped by category and wallet/card, highest loss first.
+        </caption>
+        <thead class="table-light">
+          <tr>
+            <th scope="col">Category</th>
+            <th scope="col">Paid Through</th>
+            <th scope="col">Canceled</th>
+            <th scope="col">Saved (₱)</th>
+            <th scope="col">Charged</th>
+            <th scope="col">Lost (₱)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in breakdown %}
+            <tr>
+              <td>{{ row.category }}</td>
+              <td>{{ payment_labels.get(row.payment_method, row.payment_method|capitalize) }}</td>
+              <td>{{ row.canceled_count }}</td>
+              <td class="text-success fw-semibold">₱{{ "%.2f"|format(row.saved_amount) }}</td>
+              <td>{{ row.charged_count }}</td>
+              <td class="text-danger fw-semibold">₱{{ "%.2f"|format(row.charged_amount) }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="border rounded p-3 text-body-secondary">
+      No canceled or charged trials yet. Mark a trial as Canceled or Charged to see savings vs. losses here.
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -60,12 +60,10 @@
               This trial is canceled. No charge expected.
             {% elif trial.status == "charged" %}
               This trial was marked as charged.
-            {% elif ahead == 0 %}
-              Next to charge!
-            {% elif ahead == 1 %}
-              1 trial expiring sooner than this one.
+            {% elif position == 1 %}
+              Next to charge in this category!
             {% else %}
-              {{ ahead }} trials expiring sooner than this one.
+              You are number {{ position }} of {{ in_line }} in this category.
             {% endif %}
           </p>
         </div>
@@ -119,12 +117,10 @@
           aheadText.textContent = "This trial is canceled. No charge expected.";
         } else if (data.status === "charged") {
           aheadText.textContent = "This trial was marked as charged.";
-        } else if (data.ahead === 0) {
-          aheadText.textContent = "Next to charge!";
-        } else if (data.ahead === 1) {
-          aheadText.textContent = "1 trial expiring sooner than this one.";
+        } else if (data.position === 1) {
+          aheadText.textContent = "Next to charge in this category!";
         } else {
-          aheadText.textContent = `${data.ahead} trials expiring sooner than this one.`;
+          aheadText.textContent = `You are number ${data.position} of ${data.in_line} in this category.`;
         }
       }
 
