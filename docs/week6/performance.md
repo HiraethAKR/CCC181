@@ -54,4 +54,4 @@ ORDER BY end_date, id;
 
 ## Comparison
 
-Before adding indexes, PostgreSQL ran a `Parallel Seq Scan` over all 200,000 rows (filtering out ~195,000 non-matching rows) and then had to `Sort` and `Gather Merge` the 4,980 matching rows, taking **112.940 ms**. After adding the partial composite index `ix_trials_active_end` on `(service_id, end_date, id) WHERE status = 'active'`, PostgreSQL switched to an **Index Only Scan** with no sort step at all—bringing execution time down to **4.179 ms** (about **27× faster**). Because the index only stores `active` rows, it stays small while keeping write overhead low.
+Before adding indexes, PostgreSQL ran a `Parallel Seq Scan` over all 200,000 rows (filtering out ~195,000 non-matching rows) and then had to `Sort` and `Gather Merge` the 4,980 matching rows, taking **112.940 ms**. After adding the partial composite index `ix_trials_active_end` on `(service_id, end_date, id) WHERE status = 'active'`, PostgreSQL switched to an **Index Only Scan** with no sort step at all—bringing execution time down to **4.179 ms** Because the index only stores `active` rows, it stays small while keeping write overhead low.
