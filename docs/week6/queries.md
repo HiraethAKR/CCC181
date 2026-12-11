@@ -24,7 +24,24 @@ ORDER BY t.end_date, t.id
 
 ### Row-count check
 
-`SELECT count(*) FROM trials WHERE status IN ('active', 'warned');` returned **<n>**, and the dashboard shows **<n>** rows. They match.
+`SELECT count(*) FROM trials WHERE status IN ('active', 'warned');` returned **4**, and the dashboard shows **4** rows. They match.
+
+## Part 3: Window function — position in category
+
+**Question:** Where is my trial in its category's line, for example "2 of 2"? (Lina, FR-03)
+
+```sql
+WITH line AS (
+    SELECT id,
+           ROW_NUMBER() OVER (PARTITION BY service_id ORDER BY end_date, id) AS position,
+           COUNT(*)     OVER (PARTITION BY service_id)                       AS in_line
+    FROM trials
+    WHERE status IN ('active', 'warned')
+)
+SELECT position, in_line FROM line WHERE id = :trial_id
+```
+
+- Verified in two browser windows: canceling the soonest trial in a category automatically updated the next trial's **Trial Watch** page within 10 seconds without a reload, and trials in other categories were counted independently.
 
 ## Part 4: Reports and scalar subquery
 
@@ -99,9 +116,11 @@ ORDER BY charged_amount DESC, saved_amount DESC, s.name, t.payment_method
 
 ### 4e. Expected vs. actual check (by hand)
 
+Checked on 5 trials logged on `2026-12-11` (`#1 Canva Pro ₱800 active`, `#2 Figma Pro ₱600 warned`, `#3 Spotify Premium ₱149 active`, `#4 Reading App ₱299 canceled`, `#5 Netflix Mobile ₱149 charged`):
+
 | Query | Expected (by hand) | Actual | Match? |
 | --- | --- | --- | --- |
-| Daily summary (today) | <fill in> | <fill in> | Yes |
-| Active risk by category | <fill in, include a 0-trial category> | <fill in> | Yes |
-| High cost badge (`/dashboard`) | <fill in avg & flagged trial(s)> | <fill in> | Yes |
-| Saved vs. Charged (Bea's report) | <fill in> | <fill in> | Yes |
+| Daily summary (`2026-12-11`) | logged 5, active 2, warned 1, canceled 1, charged 1, 20.0% | logged 5, active 2, warned 1, canceled 1, charged 1, 20.0% | Yes |
+| Active risk by category | Design & Productivity: 2 (`₱1400.00`, avg `₱700.00`); Streaming & Entertainment: 1 (`₱149.00`, avg `₱149.00`); Mobile Games: 0 (`₱0.00`, `—`); Reading Apps: 0 (`₱0.00`, `—`) | Design & Productivity: 2 (`₱1400.00`, avg `₱700.00`); Streaming & Entertainment: 1 (`₱149.00`, avg `₱149.00`); Mobile Games: 0 (`₱0.00`, `—`); Reading Apps: 0 (`₱0.00`, `—`) | Yes |
+| High cost badge (`/dashboard`) | Active/warned avg = `(800 + 600 + 149) / 3 = ₱516.33`; flags `#1 Canva Pro (₱800)` and `#2 Figma Pro (₱600)`; does not flag `#3 Spotify Premium (₱149)` | `#1 Canva Pro` and `#2 Figma Pro` show **High cost**; `#3 Spotify Premium` does not | Yes |
+| Saved vs. Charged (Bea's report) | Streaming & Entertainment · Maya: 0 canceled (`₱0.00`), 1 charged (`₱149.00`); Reading Apps · GCash: 1 canceled (`₱299.00`), 0 charged (`₱0.00`) | Streaming & Entertainment · Maya: 0 canceled (`₱0.00`), 1 charged (`₱149.00`); Reading Apps · GCash: 1 canceled (`₱299.00`), 0 charged (`₱0.00`) | Yes |
